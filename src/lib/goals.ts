@@ -78,3 +78,33 @@ export async function getGoals(supabase: SupabaseClient): Promise<GoalProgress[]
 export function targetLabel(date: string): string {
   return new Date(`${date}T00:00:00Z`).toLocaleDateString("en-US", { month: "short", year: "numeric", timeZone: "UTC" });
 }
+
+/** The four Penny colors a goal can be. Stored as the hex in savings_goals.color. */
+export const GOAL_COLORS = [
+  { hex: "#ddaa3b", name: "Mustard", fill: "var(--yellow)", tint: "var(--yellow-tint)" },
+  { hex: "#4d6f9c", name: "Denim", fill: "var(--blue)", tint: "var(--blue-tint)" },
+  { hex: "#c2553f", name: "Brick", fill: "var(--red)", tint: "var(--red-tint)" },
+  { hex: "#004225", name: "Racing green", fill: "var(--green)", tint: "var(--green-tint)" },
+] as const;
+export const DEFAULT_GOAL_COLOR = GOAL_COLORS[0].hex;
+
+// Goals made before the redesign used bright Tailwind colors; fold each into
+// the nearest Penny color so old goals still match the notebook.
+const LEGACY: Record<string, string> = {
+  "#10b981": "#004225", // emerald → racing green
+  "#3b82f6": "#4d6f9c", // blue
+  "#6366f1": "#4d6f9c", // indigo
+  "#a855f7": "#4d6f9c", // purple
+  "#64748b": "#4d6f9c", // slate
+  "#ec4899": "#c2553f", // pink
+  "#ef4444": "#c2553f", // red
+  "#f97316": "#c2553f", // orange
+  "#eab308": "#ddaa3b", // yellow
+};
+
+/** The Penny fill and tint for a goal's stored color. */
+export function goalColor(hex: string | null | undefined) {
+  const key = (hex ?? "").toLowerCase();
+  const mapped = LEGACY[key] ?? key;
+  return GOAL_COLORS.find((c) => c.hex === mapped) ?? GOAL_COLORS[0];
+}

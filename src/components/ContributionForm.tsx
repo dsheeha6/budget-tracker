@@ -20,13 +20,21 @@ export default function ContributionForm({ goalId, defaultDate }: { goalId: stri
       <input type="hidden" name="goal_id" value={goalId} />
       <input type="hidden" name="kind" value={kind} />
 
-      <div className="grid grid-cols-2 gap-1 rounded-xl bg-zinc-200 p-1 text-sm font-semibold dark:bg-zinc-800">
+      <div className="grid grid-cols-2 gap-2 font-hand text-sm font-bold">
         {(["in", "out"] as const).map((k) => (
           <button
             key={k}
             type="button"
             onClick={() => setKind(k)}
-            className={`rounded-lg py-2 ${kind === k ? "bg-card shadow-sm" : "text-zinc-500"}`}
+            aria-pressed={kind === k}
+            className={`btn py-2 ${kind === k ? (k === "in" ? "text-ink" : "text-brand-red") : "text-ink-soft"}`}
+            style={
+              {
+                "--ink-fill": kind === k ? (k === "in" ? "var(--yellow)" : "var(--red-tint)") : "var(--card)",
+                "--ink-shadow": kind === k ? "0px" : "3px",
+                transform: kind === k ? "translate(3px, 3px)" : undefined,
+              } as React.CSSProperties
+            }
           >
             {k === "in" ? "Add money" : "Take out"}
           </button>
@@ -47,8 +55,8 @@ export default function ContributionForm({ goalId, defaultDate }: { goalId: stri
         <label className="label" htmlFor="note">Note (optional)</label>
         <input id="note" name="note" maxLength={100} placeholder="Paycheck transfer" className="input" />
       </div>
-      {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
-      <SubmitButton pending={pending}>{kind === "in" ? "Add to goal" : "Take out of goal"}</SubmitButton>
+      {state?.error && <p className="text-sm text-brand-red">{state.error}</p>}
+      <SubmitButton pending={pending} className={kind === "in" ? "btn-savings w-full" : "btn-danger w-full"}>{kind === "in" ? "Add to goal" : "Take out of goal"}</SubmitButton>
     </form>
   );
 }

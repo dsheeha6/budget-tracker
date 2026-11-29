@@ -8,12 +8,12 @@ export default function PageHeader({ title, back }: { title: string; back?: stri
         <Link
           href={back}
           aria-label="Back"
-          className="no-callout -ml-3 flex h-11 w-11 items-center justify-center text-3xl text-zinc-500 active:opacity-60"
+          className="no-callout -ml-3 flex h-11 w-11 items-center justify-center text-3xl text-ink-soft active:opacity-60"
         >
           ‹
         </Link>
       )}
-      <h1 className="text-2xl font-bold">{title}</h1>
+      <h1 className="min-w-0 truncate font-hand text-3xl font-bold">{title}</h1>
     </header>
   );
 }

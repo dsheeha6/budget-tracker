@@ -3,9 +3,8 @@
 import { saveGoal, type FormState } from "@/app/(app)/goals/actions";
 import SubmitButton from "@/components/SubmitButton";
 import type { SavingsGoal } from "@/lib/types";
+import { DEFAULT_GOAL_COLOR, GOAL_COLORS, goalColor } from "@/lib/goals";
 import { useFormAction } from "@/lib/useFormAction";
-
-const COLORS = ["#10b981", "#3b82f6", "#6366f1", "#a855f7", "#ec4899", "#ef4444", "#f97316", "#eab308", "#64748b"];
 
 export default function GoalForm({ goal }: { goal?: SavingsGoal }) {
   const { state, pending, onSubmit } = useFormAction<FormState>(saveGoal, null);
@@ -62,21 +61,28 @@ export default function GoalForm({ goal }: { goal?: SavingsGoal }) {
       <fieldset>
         <legend className="label">Color</legend>
         <div className="flex flex-wrap gap-2">
-          {COLORS.map((c) => (
-            <label key={c} className="cursor-pointer">
-              <input type="radio" name="color" value={c} defaultChecked={(goal?.color ?? "#10b981") === c} className="peer sr-only" />
-              <span
-                className="block h-9 w-9 rounded-full ring-offset-2 ring-offset-background peer-checked:ring-2 peer-checked:ring-foreground"
-                style={{ backgroundColor: c }}
+          {GOAL_COLORS.map((c) => (
+            <label key={c.hex} className="cursor-pointer" title={c.name}>
+              <input
+                type="radio"
+                name="color"
+                value={c.hex}
+                defaultChecked={goalColor(goal?.color ?? DEFAULT_GOAL_COLOR).hex === c.hex}
+                className="peer sr-only"
               />
+              <span
+                className="block h-10 w-10 rounded-full border-[2.5px] border-ink ring-offset-2 ring-offset-background peer-checked:ring-[3px] peer-checked:ring-ink peer-focus-visible:ring-2"
+                style={{ backgroundColor: c.fill, filter: "url(#ink-wobble)" }}
+              />
+              <span className="sr-only">{c.name}</span>
             </label>
           ))}
         </div>
       </fieldset>
 
-      <p className="text-xs text-zinc-500">With a date, the app works out how much to put aside each month to get there.</p>
-      {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
-      <SubmitButton pending={pending}>{goal ? "Save" : "Create goal"}</SubmitButton>
+      <p className="text-xs text-ink-soft">With a date, the app works out how much to put aside each month to get there.</p>
+      {state?.error && <p className="text-sm text-brand-red">{state.error}</p>}
+      <SubmitButton pending={pending} className="btn-savings w-full">{goal ? "Save" : "Create goal"}</SubmitButton>
     </form>
   );
 }

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import GoalCard from "@/components/GoalCard";
+import Penny from "@/components/Penny";
 import { getGoals } from "@/lib/goals";
 import { money, moneyShort } from "@/lib/money";
 import { requireUser } from "@/lib/supabase/server";
@@ -16,40 +17,40 @@ export default async function GoalsPage() {
   return (
     <div className="space-y-4">
       <header className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Goals</h1>
-        <Link href="/goals/new" className="rounded-xl bg-accent px-3 py-2 font-semibold text-white dark:text-zinc-950">
+        <h1 className="font-hand text-4xl font-bold">Goals</h1>
+        <Link href="/goals/new" className="no-callout btn-savings px-4 py-2">
           + Goal
         </Link>
       </header>
 
       {active.length === 0 ? (
         <section className="card space-y-3 text-center">
-          <div className="text-4xl">🎯</div>
+          <Penny size={96} className="mx-auto" />
           <div>
-            <h2 className="text-lg font-semibold">Save up for something</h2>
-            <p className="text-sm text-zinc-500">
+            <h2 className="font-hand text-xl font-bold">Save up for something</h2>
+            <p className="text-sm text-ink-soft">
               An emergency fund, a trip, a new car. Set the amount and a date, and track what you put aside.
             </p>
           </div>
-          <Link href="/goals/new" className="btn-primary block">
+          <Link href="/goals/new" className="btn-savings w-full">
             Create a goal
           </Link>
         </section>
       ) : (
         <>
-          <div className="card flex items-end justify-between">
+          <section className="card flex items-center justify-between gap-3" style={{ "--ink-radius": "24px" } as React.CSSProperties}>
             <div>
-              <div className="text-sm text-zinc-500">Saved toward goals</div>
-              <div className="text-3xl font-bold tracking-tight">{money(saved)}</div>
+              <div className="font-hand font-semibold text-ink-soft">Saved toward goals</div>
+              <div className="text-4xl font-bold tracking-tight">{money(saved)}</div>
+              <div className="text-sm font-medium text-ink-soft">
+                of {moneyShort(target)} · {moneyShort(thisMonth)} this month
+              </div>
             </div>
-            <div className="text-right text-sm text-zinc-500">
-              <div>of {moneyShort(target)}</div>
-              <div>{money(thisMonth)} this month</div>
-            </div>
-          </div>
-          <div className="space-y-2 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3 lg:space-y-0">
-            {active.map((g) => (
-              <GoalCard key={g.id} goal={g} />
+            <Penny size={84} />
+          </section>
+          <div className="space-y-5 pt-1 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0">
+            {active.map((g, i) => (
+              <GoalCard key={g.id} goal={g} tilt={i} />
             ))}
           </div>
         </>
@@ -57,10 +58,10 @@ export default async function GoalsPage() {
 
       {archived.length > 0 && (
         <section className="space-y-2">
-          <h2 className="px-1 text-sm font-semibold text-zinc-500">Archived</h2>
-          <div className="space-y-2 opacity-70 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3 lg:space-y-0">
-            {archived.map((g) => (
-              <GoalCard key={g.id} goal={g} />
+          <h2 className="px-1 font-hand font-semibold text-ink-soft">Archived</h2>
+          <div className="space-y-5 opacity-70 lg:grid lg:grid-cols-2 lg:items-start lg:gap-5 lg:space-y-0">
+            {archived.map((g, i) => (
+              <GoalCard key={g.id} goal={g} tilt={i} />
             ))}
           </div>
         </section>

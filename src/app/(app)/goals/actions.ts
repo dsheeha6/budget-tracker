@@ -15,7 +15,7 @@ export async function saveGoal(_prev: FormState, formData: FormData): Promise<Fo
   const id = String(formData.get("id") ?? "");
   const name = String(formData.get("name") ?? "").trim();
   const icon = String(formData.get("icon") ?? "").trim() || "🎯";
-  const color = String(formData.get("color") ?? "#10b981");
+  const color = String(formData.get("color") ?? "#ddaa3b");
   const target = parseMoney(formData.get("target_amount"));
   const targetDate = String(formData.get("target_date") ?? "").trim() || null;
   const startInput = String(formData.get("starting_amount") ?? "").trim();

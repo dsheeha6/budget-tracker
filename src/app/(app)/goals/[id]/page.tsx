@@ -1,11 +1,11 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import ContributionForm from "@/components/ContributionForm";
-import { GoalPace } from "@/components/GoalCard";
+import { GoalBar, GoalNote, GoalPlan } from "@/components/GoalCard";
 import PageHeader from "@/components/PageHeader";
 import SubmitButton from "@/components/SubmitButton";
 import { dayLabel, today } from "@/lib/dates";
-import { goalProgress, targetLabel } from "@/lib/goals";
+import { goalColor, goalProgress } from "@/lib/goals";
 import { money, moneyShort } from "@/lib/money";
 import { requireUser } from "@/lib/supabase/server";
 import type { GoalContribution, SavingsGoal } from "@/lib/types";
@@ -29,35 +29,32 @@ export default async function GoalPage({ params }: PageProps<"/goals/[id]">) {
 
   return (
     <div className="mx-auto max-w-xl space-y-4 lg:max-w-5xl">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-2">
         <PageHeader title={`${g.icon} ${g.name}`} back="/goals" />
-        <Link href={`/goals/${g.id}/edit`} className="px-2 py-2 font-semibold text-accent">
+        <Link href={`/goals/${g.id}/edit`} className="shrink-0 px-2 py-2 font-hand font-bold text-accent">
           Edit
         </Link>
       </div>
 
       <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
         <div className="space-y-4">
-          <section className="card space-y-3">
-            <div className="flex items-end justify-between">
-              <div>
-                <div className="text-sm text-zinc-500">Saved</div>
-                <div className="text-4xl font-bold tracking-tight">{money(g.saved)}</div>
-              </div>
-              <div className="text-right text-sm text-zinc-500">
-                of {moneyShort(g.target_amount)}
-                {g.target_date && <div>by {targetLabel(g.target_date)}</div>}
-              </div>
+          <section
+            className="ink space-y-3 p-5"
+            style={{ "--ink-fill": goalColor(g.color).tint, "--ink-radius": "24px" } as React.CSSProperties}
+          >
+            <div className="font-hand font-semibold text-ink-soft">Saved</div>
+            <div className="flex flex-wrap items-baseline gap-x-2">
+              <span className="text-4xl font-bold tracking-tight">{money(g.saved)}</span>
+              <span className="text-ink-soft">of {moneyShort(g.target_amount)}</span>
             </div>
-            <div className="h-3 w-full overflow-hidden rounded-full bg-zinc-200 dark:bg-zinc-800">
-              <div className="h-full rounded-full" style={{ width: `${g.pct}%`, backgroundColor: g.color }} />
+            <GoalBar goal={g} size="lg" />
+            <div className="flex justify-between gap-2 text-sm font-medium">
+              <GoalPlan goal={g} />
+              <span className="shrink-0 text-ink-soft">{Math.floor(g.pct)}%</span>
             </div>
-            <div className="flex justify-between gap-2 text-sm">
-              <GoalPace goal={g} />
-              <span className="shrink-0 text-zinc-500">{Math.floor(g.pct)}%</span>
-            </div>
+            <GoalNote goal={g} />
             {g.perMonth !== null && g.monthsLeft !== null && !g.overdue && (
-              <p className="border-t border-zinc-200 pt-2 text-xs text-zinc-500 dark:border-zinc-800">
+              <p className="border-t-2 border-dashed border-ink/20 pt-2 text-xs text-ink-soft">
                 Put aside {money(g.perMonth)} a month for {g.monthsLeft} {g.monthsLeft === 1 ? "month" : "months"} to
                 reach it.
               </p>
@@ -72,20 +69,20 @@ export default async function GoalPage({ params }: PageProps<"/goals/[id]">) {
         </div>
 
         <section className="space-y-2">
-          <h2 className="px-1 text-sm font-semibold text-zinc-500">History</h2>
+          <h2 className="px-1 font-hand text-lg font-bold">History</h2>
           {contributions.length === 0 ? (
-            <p className="card text-center text-sm text-zinc-500">Nothing put in yet.</p>
+            <p className="card text-center font-note text-2xl text-ink-soft">nothing put in yet</p>
           ) : (
-            <ul className="card divide-y divide-zinc-200 p-0 dark:divide-zinc-800">
+            <ul className="card divide-y-2 divide-dashed divide-ink/15 p-0">
               {contributions.map((c) => (
                 <li key={c.id} className="flex items-center justify-between gap-3 px-4 py-3">
                   <div className="min-w-0">
                     <div className="truncate text-sm font-medium">{c.note || (c.amount < 0 ? "Taken out" : "Added")}</div>
-                    <div className="text-xs text-zinc-500">{dayLabel(c.date)}</div>
+                    <div className="text-xs text-ink-soft">{dayLabel(c.date)}</div>
                   </div>
                   <div className="flex shrink-0 items-center gap-1">
                     <span
-                      className={`text-sm font-semibold ${c.amount < 0 ? "text-red-600 dark:text-red-400" : "text-emerald-600 dark:text-emerald-400"}`}
+                      className={`text-sm font-semibold ${c.amount < 0 ? "text-brand-red" : "text-brand-green"}`}
                     >
                       {c.amount < 0 ? "−" : "+"}
                       {money(Math.abs(c.amount))}
@@ -94,7 +91,7 @@ export default async function GoalPage({ params }: PageProps<"/goals/[id]">) {
                       <input type="hidden" name="id" value={c.id} />
                       <input type="hidden" name="goal_id" value={g.id} />
                       <SubmitButton
-                        className="flex h-9 w-9 items-center justify-center rounded-full text-zinc-400 active:bg-zinc-200 dark:active:bg-zinc-800"
+                        className="flex h-9 w-9 items-center justify-center rounded-full text-ink-soft active:bg-line"
                         pendingText="…"
                         confirmMessage="Remove this entry?"
                       >
