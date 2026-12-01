@@ -72,5 +72,26 @@ export type Transaction = {
   date: string;
   note: string | null;
   receipt_id: string | null;
+  recurring_id: string | null; // posted automatically by a repeating purchase
+  created_at: string;
+};
+
+export type RepeatUnit = "week" | "month" | "year";
+
+/** A purchase that repeats, e.g. rent every month or Spotify every month. */
+export type RecurringTransaction = {
+  id: string;
+  user_id: string;
+  category_id: string;
+  amount: number;
+  merchant: string | null;
+  note: string | null;
+  every: number;
+  unit: RepeatUnit;
+  start_date: string; // first date in the series
+  posted: number; // dates posted so far
+  next_date: string; // next date to post
+  end_date: string | null;
+  paused: boolean;
   created_at: string;
 };

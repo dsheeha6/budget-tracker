@@ -2,6 +2,7 @@ import Link from "next/link";
 import MonthSwitcher from "@/components/MonthSwitcher";
 import { currentMonth, dayLabel, monthParam, monthStart, nextMonthStart } from "@/lib/dates";
 import { money } from "@/lib/money";
+import { postDueRecurring } from "@/lib/recurring";
 import { requireUser } from "@/lib/supabase/server";
 import type { Category, Transaction } from "@/lib/types";
 
@@ -10,6 +11,7 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
   const params = await searchParams;
   const month = monthParam(params.m);
   const categoryFilter = typeof params.c === "string" ? params.c : "";
+  await postDueRecurring(supabase);
 
   let query = supabase
     .from("transactions")
@@ -55,6 +57,12 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
     <div className="space-y-4">
       <MonthSwitcher month={month} basePath="/transactions" params={categoryFilter ? { c: categoryFilter } : {}} />
 
+      <Link href="/recurring" className="card flex items-center gap-3 py-3 active:opacity-70">
+        <span className="text-xl">🔁</span>
+        <span className="flex-1 font-medium">Bills &amp; repeating purchases</span>
+        <span className="text-zinc-400">›</span>
+      </Link>
+
       {/* Category filter chips */}
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0">
         <Chip href={filterHref("")} active={!categoryFilter}>All</Chip>
@@ -92,7 +100,10 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
                         {c?.icon ?? "💸"}
                       </span>
                       <div className="min-w-0 flex-1">
-                        <div className="truncate font-medium">{t.merchant || c?.name || "Purchase"}</div>
+                        <div className="truncate font-medium">
+                          {t.merchant || c?.name || "Purchase"}
+                          {t.recurring_id && <span className="ml-1 text-xs" title="Repeating">🔁</span>}
+                        </div>
                         <div className="truncate text-xs text-zinc-500">
                           {[t.merchant ? c?.name : null, t.note].filter(Boolean).join(" · ")}
                         </div>

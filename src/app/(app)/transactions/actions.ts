@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { parseMoney } from "@/lib/money";
+import { parseRepeat, postDueRecurring } from "@/lib/recurring";
 import { requireUser } from "@/lib/supabase/server";
 
 export type FormState = { error?: string } | null;
@@ -29,6 +30,30 @@ export async function saveTransaction(_prev: FormState, formData: FormData): Pro
   if (amount >= 10_000_000) return { error: "That amount is too large." };
   if (!categoryId) return { error: "Pick a category." };
   if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: "Pick a date." };
+
+  // New purchase set to repeat → save the series; the first date posts now
+  // (or when it arrives, if it's in the future), the rest as they come due.
+  const repeat = id ? null : parseRepeat(formData);
+  if (repeat && "error" in repeat) return repeat;
+  if (repeat) {
+    if (isRefund) return { error: "A refund can't repeat." };
+    if (repeat.end_date && repeat.end_date < date) return { error: "The end date is before the first date." };
+    const { error } = await supabase.from("recurring_transactions").insert({
+      amount,
+      category_id: categoryId,
+      merchant,
+      note,
+      every: repeat.every,
+      unit: repeat.unit,
+      end_date: repeat.end_date,
+      start_date: date,
+      next_date: date,
+    });
+    if (error) return { error: error.message };
+    await postDueRecurring(supabase);
+    revalidatePath("/", "layout");
+    redirect(safeBack(formData.get("back")));
+  }
 
   const fields = {
     amount: isRefund ? -amount : amount,

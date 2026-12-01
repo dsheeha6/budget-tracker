@@ -1,9 +1,11 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
+import { repeatLabel } from "@/lib/recurring";
 import PageHeader from "@/components/PageHeader";
 import SubmitButton from "@/components/SubmitButton";
 import TransactionForm from "@/components/TransactionForm";
 import { requireUser } from "@/lib/supabase/server";
-import type { Category, CategoryGroup, Transaction } from "@/lib/types";
+import type { Category, CategoryGroup, RecurringTransaction, Transaction } from "@/lib/types";
 import { deleteTransaction } from "../actions";
 
 export default async function EditTransactionPage({ params }: PageProps<"/transactions/[id]">) {
@@ -23,6 +25,17 @@ export default async function EditTransactionPage({ params }: PageProps<"/transa
   );
   const back = `/transactions?m=${transaction.date.slice(0, 7)}`;
 
+  // Posted by a repeating purchase → link to the series.
+  let series: RecurringTransaction | null = null;
+  if (transaction.recurring_id) {
+    const { data } = await supabase
+      .from("recurring_transactions")
+      .select("*")
+      .eq("id", transaction.recurring_id)
+      .maybeSingle();
+    series = data as RecurringTransaction | null;
+  }
+
   // Scanned purchases link to their receipt photo (private; link expires in an hour).
   let receiptUrl: string | null = null;
   if (transaction.receipt_id) {
@@ -40,6 +53,16 @@ export default async function EditTransactionPage({ params }: PageProps<"/transa
   return (
     <div className="mx-auto max-w-xl space-y-4">
       <PageHeader title="Edit purchase" back={back} />
+      {series && (
+        <Link href={`/recurring/${series.id}`} className="card flex items-center gap-3 py-3 active:opacity-70">
+          <span className="text-2xl">🔁</span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-medium">Repeats {repeatLabel(series.every, series.unit).toLowerCase()}</span>
+            <span className="block text-xs text-ink-soft">Changes here only affect this one. Tap to change the rest.</span>
+          </span>
+          <span className="text-zinc-400">›</span>
+        </Link>
+      )}
       <TransactionForm
         categories={categories}
         groups={(groupRes.data ?? []) as CategoryGroup[]}

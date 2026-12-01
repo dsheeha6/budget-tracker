@@ -5,6 +5,7 @@ import { saveTransaction, type FormState } from "@/app/(app)/transactions/action
 import CategoryPicker from "@/components/CategoryPicker";
 import OverspendAlert, { type Overspend } from "@/components/OverspendAlert";
 import { parseMoney } from "@/lib/money";
+import RepeatFields from "@/components/RepeatFields";
 import SubmitButton from "@/components/SubmitButton";
 import type { Category, CategoryGroup, Transaction } from "@/lib/types";
 import { useFormAction } from "@/lib/useFormAction";
@@ -18,6 +19,7 @@ export default function TransactionForm({
   defaultDate,
   back,
   overspend,
+  repeat,
 }: {
   categories: Category[];
   groups: CategoryGroup[];
@@ -26,6 +28,8 @@ export default function TransactionForm({
   back: string;
   /** This month's spent/budget per category. Given = Penny checks before going over. */
   overspend?: { month: string; totals: Record<string, { spent: number; budget: number }> };
+  /** Starting choice for the Repeats menu (new purchases only), e.g. "monthly". */
+  repeat?: string;
 }) {
   const { state, pending, onSubmit } = useFormAction<FormState>(saveTransaction, null);
   const [categoryId, setCategoryId] = useState(transaction?.category_id ?? "");
@@ -108,7 +112,7 @@ export default function TransactionForm({
           />
         </div>
         <div>
-          <label className="label" htmlFor="date">Date</label>
+          <label className="label" htmlFor="date">{transaction ? "Date" : "Date (first date, if it repeats)"}</label>
           <input
             id="date"
             name="date"
@@ -122,6 +126,7 @@ export default function TransactionForm({
           <label className="label" htmlFor="note">Note</label>
           <input id="note" name="note" defaultValue={transaction?.note ?? ""} placeholder="Optional" className="input" />
         </div>
+        {!transaction && <RepeatFields initial={repeat} />}
         <label className="flex items-center gap-3 py-1">
           <input type="checkbox" name="refund" defaultChecked={isRefund} className="h-5 w-5 accent-[var(--accent)]" />
           <span>This is a refund / return</span>
