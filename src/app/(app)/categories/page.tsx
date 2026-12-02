@@ -53,10 +53,10 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/categ
       <header className="flex items-center justify-between gap-2">
         <h1 className="text-2xl font-bold">Budgets</h1>
         <div className="flex gap-2">
-          <Link href="/categories/groups/new" className="rounded-xl bg-zinc-200 px-3 py-2 font-semibold dark:bg-zinc-800">
+          <Link href="/categories/groups/new" className="no-callout btn-secondary px-4 py-2">
             + Folder
           </Link>
-          <Link href="/categories/new" className="rounded-xl bg-accent px-3 py-2 font-semibold text-white dark:text-zinc-950">
+          <Link href="/categories/new" className="no-callout btn-primary px-4 py-2">
             + Category
           </Link>
         </div>
