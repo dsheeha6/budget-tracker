@@ -137,20 +137,21 @@ function CategoryList({ categories, subsOf }: { categories: Category[]; subsOf: 
   return (
     <ul className="card divide-y divide-zinc-200 p-0 dark:divide-zinc-800">
       {categories
-        .flatMap((c) => [{ c, isSub: false }, ...subsOf(c.id).map((s) => ({ c: s, isSub: true }))])
-        .map(({ c, isSub }) => (
+        .flatMap((c) => [{ c, parent: null as Category | null }, ...subsOf(c.id).map((s) => ({ c: s, parent: c }))])
+        .map(({ c, parent }) => (
           <li key={c.id}>
-            <Link
-              href={`/categories/${c.id}`}
-              className={`flex items-center gap-3 py-3 pr-4 active:opacity-70 ${isSub ? "pl-10" : "pl-4"}`}
-            >
+            {/* Sub categories line up with the rest; a note says which one they're part of. */}
+            <Link href={`/categories/${c.id}`} className="flex items-center gap-3 px-4 py-3 active:opacity-70">
               <span
-                className="flex h-9 w-9 items-center justify-center rounded-full text-lg"
+                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg"
                 style={{ backgroundColor: `${c.color}26` }}
               >
                 {c.icon}
               </span>
-              <span className="flex-1 truncate font-medium">{c.name}</span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-medium">{c.name}</span>
+                {parent && <span className="block truncate text-xs text-ink-soft">Part of {parent.name}</span>}
+              </span>
               <span className="text-zinc-500">
                 {Number(c.monthly_budget) > 0 ? moneyShort(Number(c.monthly_budget)) : "No budget"}
               </span>
