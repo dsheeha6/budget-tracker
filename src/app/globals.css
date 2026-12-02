@@ -216,4 +216,9 @@ nav a,
     @apply btn text-ink;
     --ink-fill: var(--yellow);
   }
+  /* Bills & subscriptions: British racing green */
+  .btn-bills {
+    @apply btn text-on-accent;
+    --ink-fill: var(--green);
+  }
 }

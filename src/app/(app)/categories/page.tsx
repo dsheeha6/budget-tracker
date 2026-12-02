@@ -1,4 +1,5 @@
 import Link from "next/link";
+import CategoryRows from "@/components/CategoryRows";
 import MonthSwitcher from "@/components/MonthSwitcher";
 import SubmitButton from "@/components/SubmitButton";
 import { currentMonth, dayLabel, monthLabel, monthParam, monthStart, nextMonthStart } from "@/lib/dates";
@@ -136,29 +137,9 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/categ
 function CategoryList({ categories, subsOf }: { categories: Category[]; subsOf: (id: string) => Category[] }) {
   return (
     <ul className="card divide-y divide-zinc-200 p-0 dark:divide-zinc-800">
-      {categories
-        .flatMap((c) => [{ c, parent: null as Category | null }, ...subsOf(c.id).map((s) => ({ c: s, parent: c }))])
-        .map(({ c, parent }) => (
-          <li key={c.id}>
-            {/* Sub categories line up with the rest; a note says which one they're part of. */}
-            <Link href={`/categories/${c.id}`} className="flex items-center gap-3 px-4 py-3 active:opacity-70">
-              <span
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg"
-                style={{ backgroundColor: `${c.color}26` }}
-              >
-                {c.icon}
-              </span>
-              <span className="min-w-0 flex-1">
-                <span className="block truncate font-medium">{c.name}</span>
-                {parent && <span className="block truncate text-xs text-ink-soft">Part of {parent.name}</span>}
-              </span>
-              <span className="text-zinc-500">
-                {Number(c.monthly_budget) > 0 ? moneyShort(Number(c.monthly_budget)) : "No budget"}
-              </span>
-              <span className="text-zinc-400">›</span>
-            </Link>
-          </li>
-        ))}
+      {categories.map((c) => (
+        <CategoryRows key={c.id} category={c} subs={subsOf(c.id)} />
+      ))}
     </ul>
   );
 }
@@ -190,12 +171,14 @@ function BillsSection({
 
   return (
     <section id="bills" className="scroll-mt-4 space-y-2">
-      <div className="flex items-center justify-between px-1">
-        <h2 className="font-hand text-xl font-bold">
-          🔁 Bills &amp; subscriptions
-          <span className="ml-1 font-sans text-sm font-normal text-zinc-400">· {money(total)} in {monthName}</span>
-        </h2>
-        <Link href="/recurring/new" className="px-2 py-1 text-sm font-semibold text-accent">
+      <div className="flex items-center justify-between gap-3 px-1">
+        <div className="min-w-0">
+          <h2 className="font-hand text-xl font-bold">🔁 Bills &amp; subscriptions</h2>
+          <div className="text-sm text-zinc-400">
+            {money(total)} in {monthName}
+          </div>
+        </div>
+        <Link href="/recurring/new" className="no-callout btn-bills shrink-0 px-4 py-2">
           + Bill
         </Link>
       </div>
