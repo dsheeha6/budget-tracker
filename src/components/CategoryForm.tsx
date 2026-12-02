@@ -125,9 +125,10 @@ export default function CategoryForm({
                 defaultChecked={(category?.color ?? "#6366f1") === c}
                 className="peer sr-only"
               />
+              {/* Same hand-drawn swatch as the goal colors */}
               <span
-                className="block h-9 w-9 rounded-full ring-offset-2 ring-offset-background peer-checked:ring-2 peer-checked:ring-foreground"
-                style={{ backgroundColor: c }}
+                className="block h-10 w-10 rounded-full border-[2.5px] border-ink ring-offset-2 ring-offset-background peer-checked:ring-[3px] peer-checked:ring-ink peer-focus-visible:ring-2"
+                style={{ backgroundColor: c, filter: "url(#ink-wobble)" }}
               />
             </label>
           ))}

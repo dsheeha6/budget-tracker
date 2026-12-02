@@ -6,7 +6,7 @@ import type { Category, CategoryGroup } from "@/lib/types";
 export default async function NewGroupPage() {
   const { supabase } = await requireUser();
   const [catRes, groupRes] = await Promise.all([
-    supabase.from("categories").select("*").eq("archived", false).is("parent_id", null).order("sort_order").order("name"),
+    supabase.from("categories").select("*").eq("archived", false).eq("kind", "budget").is("parent_id", null).order("sort_order").order("name"),
     supabase.from("category_groups").select("*").order("sort_order").order("name"),
   ]);
 

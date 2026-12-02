@@ -1,7 +1,8 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { monthStart, nextMonthStart } from "./dates";
+import { currentMonth, monthStart, nextMonthStart } from "./dates";
 import { monthlyIncome, type MonthlyIncome } from "./income";
-import type { Category, CategoryGroup, Profile } from "./types";
+import { unpostedInMonth } from "./recurring";
+import type { Category, CategoryGroup, Profile, RecurringTransaction } from "./types";
 
 export type Status = "none" | "green" | "yellow" | "red";
 
@@ -38,7 +39,16 @@ export type GroupSummary = CategoryGroup & {
 /** What the dashboard lists, in order: loose categories and folders mixed by sort order. */
 export type Section = { kind: "category"; category: CategoryTotal } | { kind: "group"; group: GroupSummary };
 
+/** Bills for one month: paid so far, and what's still due. Budget = paid + still due. */
+export type BillsSummary = {
+  spent: number;
+  budget: number;
+  due: { r: RecurringTransaction; date: string }[];
+  count: number; // active bills
+};
+
 export type MonthSummary = {
+  bills: BillsSummary;
   categories: CategorySummary[];
   sections: Section[];
   totalSpent: number;
@@ -55,7 +65,7 @@ export async function getMonthSummary(supabase: SupabaseClient, month: string): 
   const start = monthStart(month);
   const end = nextMonthStart(month);
 
-  const [categoriesRes, groupsRes, budgetsRes, transactionsRes, profileRes] = await Promise.all([
+  const [categoriesRes, groupsRes, budgetsRes, transactionsRes, profileRes, billsRes] = await Promise.all([
     supabase.from("categories").select("*").order("sort_order").order("name"),
     supabase.from("category_groups").select("*").order("sort_order").order("name"),
     supabase.from("category_budgets").select("category_id, amount").eq("month", start),
@@ -64,9 +74,13 @@ export async function getMonthSummary(supabase: SupabaseClient, month: string): 
       .from("profiles")
       .select("monthly_budget, is_pro, pay_amount, pay_frequency, retirement_per_paycheck, tax_per_paycheck")
       .single(),
+    supabase.from("recurring_transactions").select("*"),
   ]);
 
-  const allCategories = (categoriesRes.data ?? []) as Category[];
+  // Bills are filed under one hidden category and kept out of the category list.
+  const everyCategory = (categoriesRes.data ?? []) as Category[];
+  const billsIds = new Set(everyCategory.filter((c) => c.kind === "bills").map((c) => c.id));
+  const allCategories = everyCategory.filter((c) => c.kind !== "bills");
   const budgetFor = new Map<string, number>(
     (budgetsRes.data ?? []).map((b) => [b.category_id, Number(b.amount)]),
   );
@@ -88,10 +102,23 @@ export async function getMonthSummary(supabase: SupabaseClient, month: string): 
       return { ...c, budget, spent, remaining: round(budget - spent), status: budgetStatus(spent, budget) };
     });
 
-  const totalSpent = round(categories.reduce((sum, c) => sum + c.spent, 0));
+  // Bills: what posted this month, plus dates still to come (this month or later).
+  const rules = (billsRes.data ?? []) as RecurringTransaction[];
+  const billsSpent = round([...billsIds].reduce((sum, id) => sum + (spentFor.get(id) ?? 0), 0));
+  const due = month >= currentMonth() ? unpostedInMonth(rules, month) : [];
+  const bills: BillsSummary = {
+    spent: billsSpent,
+    budget: round(billsSpent + due.reduce((sum, d) => sum + Number(d.r.amount), 0)),
+    due,
+    count: rules.filter((r) => !r.paused).length,
+  };
+
+  const totalSpent = round(categories.reduce((sum, c) => sum + c.spent, 0) + bills.spent);
   const overall = profileRes.data?.monthly_budget;
   const totalBudget =
-    overall != null ? Number(overall) : round(categories.reduce((sum, c) => sum + c.budget, 0));
+    overall != null
+      ? Number(overall)
+      : round(categories.reduce((sum, c) => sum + c.budget, 0) + bills.budget);
 
   // Main categories, with their subs added in. The totals above already count
   // every category once, so this is only for display.
@@ -126,6 +153,7 @@ export async function getMonthSummary(supabase: SupabaseClient, month: string): 
     .map((s) => (s.kind === "category" ? { kind: s.kind, category: s.category } : { kind: s.kind, group: s.group }));
 
   return {
+    bills,
     categories,
     sections,
     income: profileRes.data ? monthlyIncome(profileRes.data as Profile) : null,

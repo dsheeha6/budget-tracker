@@ -12,12 +12,14 @@ export default function RepeatFields({
   unit = "month",
   endDate,
   allowNone = true,
+  showEnd = true,
 }: {
   initial?: string;
   every?: number;
   unit?: RepeatUnit;
   endDate?: string | null;
   allowNone?: boolean;
+  showEnd?: boolean;
 }) {
   const [repeat, setRepeat] = useState(initial);
 
@@ -62,7 +64,7 @@ export default function RepeatFields({
         </div>
       )}
 
-      {repeat !== "none" && (
+      {showEnd && repeat !== "none" && (
         <div>
           <label className="label" htmlFor="end_date">Ends</label>
           <input id="end_date" name="end_date" type="date" defaultValue={endDate ?? ""} className="input" />

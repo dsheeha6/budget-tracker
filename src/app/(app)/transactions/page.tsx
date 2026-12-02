@@ -2,9 +2,9 @@ import Link from "next/link";
 import MonthSwitcher from "@/components/MonthSwitcher";
 import { currentMonth, dayLabel, monthParam, monthStart, nextMonthStart } from "@/lib/dates";
 import { money } from "@/lib/money";
-import { postDueRecurring } from "@/lib/recurring";
+import { postDueRecurring, unpostedInMonth } from "@/lib/recurring";
 import { requireUser } from "@/lib/supabase/server";
-import type { Category, Transaction } from "@/lib/types";
+import type { Category, RecurringTransaction, Transaction } from "@/lib/types";
 
 export default async function TransactionsPage({ searchParams }: PageProps<"/transactions">) {
   const { supabase } = await requireUser();
@@ -22,12 +22,20 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
     .order("created_at", { ascending: false });
   if (categoryFilter) query = query.eq("category_id", categoryFilter);
 
-  const [txRes, catRes] = await Promise.all([
+  const [txRes, catRes, billRes] = await Promise.all([
     query,
     supabase.from("categories").select("*").order("sort_order").order("name"),
+    supabase.from("recurring_transactions").select("*"),
   ]);
   const transactions = (txRes.data ?? []) as Transaction[];
   const categories = (catRes.data ?? []) as Category[];
+  const rules = (billRes.data ?? []) as RecurringTransaction[];
+  const billIcon = new Map(rules.map((b) => [b.id, b.icon]));
+  // Bills still to come this month (this month and later; none for past months).
+  const billsCategory = categories.find((c) => c.kind === "bills");
+  const showUpcoming = month >= currentMonth() && (!categoryFilter || categoryFilter === billsCategory?.id);
+  const upcoming = showUpcoming ? unpostedInMonth(rules, month) : [];
+  const upcomingTotal = upcoming.reduce((sum, u) => sum + Number(u.r.amount), 0);
   const categoryById = new Map(categories.map((c) => [c.id, c]));
 
   // Group by day, newest first (already sorted by the query).
@@ -57,9 +65,9 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
     <div className="space-y-4">
       <MonthSwitcher month={month} basePath="/transactions" params={categoryFilter ? { c: categoryFilter } : {}} />
 
-      <Link href="/recurring" className="card flex items-center gap-3 py-3 active:opacity-70">
+      <Link href="/categories#bills" className="card flex items-center gap-3 py-3 active:opacity-70">
         <span className="text-xl">🔁</span>
-        <span className="flex-1 font-medium">Bills &amp; repeating purchases</span>
+        <span className="flex-1 font-medium">Bills &amp; subscriptions</span>
         <span className="text-zinc-400">›</span>
       </Link>
 
@@ -77,6 +85,31 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
         <span>{transactions.length} {transactions.length === 1 ? "purchase" : "purchases"}</span>
         <span className="font-semibold text-foreground">{money(monthTotal)}</span>
       </div>
+
+      {upcoming.length > 0 && (
+        <section>
+          <div className="mb-1 flex justify-between px-1 text-sm font-medium text-zinc-500">
+            <span>🔁 Bills coming up</span>
+            <span>{money(upcomingTotal)}</span>
+          </div>
+          <ul className="card divide-y divide-zinc-200 p-0 dark:divide-zinc-800">
+            {upcoming.map(({ r, date }) => (
+              <li key={`${r.id}-${date}`}>
+                <Link href={`/recurring/${r.id}`} className="flex items-center gap-3 px-4 py-3 opacity-70 active:opacity-50">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border-2 border-dashed border-ink/30 text-lg">
+                    {r.icon}
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="truncate font-medium">{r.merchant}</div>
+                    <div className="truncate text-xs text-zinc-500">Comes out {dayLabel(date)}</div>
+                  </div>
+                  <span className="shrink-0 font-semibold">{money(Number(r.amount))}</span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       {days.length === 0 ? (
         <p className="card text-center text-zinc-500">Nothing logged here yet.</p>
@@ -97,12 +130,11 @@ export default async function TransactionsPage({ searchParams }: PageProps<"/tra
                         className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full text-lg"
                         style={{ backgroundColor: `${c?.color ?? "#71717a"}26` }}
                       >
-                        {c?.icon ?? "💸"}
+                        {(t.recurring_id && billIcon.get(t.recurring_id)) || c?.icon || "💸"}
                       </span>
                       <div className="min-w-0 flex-1">
                         <div className="truncate font-medium">
                           {t.merchant || c?.name || "Purchase"}
-                          {t.recurring_id && <span className="ml-1 text-xs" title="Repeating">🔁</span>}
                         </div>
                         <div className="truncate text-xs text-zinc-500">
                           {[t.merchant ? c?.name : null, t.note].filter(Boolean).join(" · ")}

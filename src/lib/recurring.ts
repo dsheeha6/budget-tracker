@@ -61,6 +61,29 @@ export function monthlyCost(r: Pick<RecurringTransaction, "amount" | "every" | "
   return Math.round(((Number(r.amount) * perYear) / 12) * 100) / 100;
 }
 
+/**
+ * The hidden category bill payments are filed under (made on first use).
+ * It never shows in category lists; its budget is whatever bills are due.
+ */
+export async function billsCategoryId(supabase: SupabaseClient): Promise<string | null> {
+  const { data } = await supabase.from("categories").select("id").eq("kind", "bills").maybeSingle();
+  if (data) return data.id;
+  const { data: made } = await supabase
+    .from("categories")
+    .insert({ name: "Bills", icon: "🔁", color: "#004225", kind: "bills", sort_order: 999 })
+    .select("id")
+    .single();
+  return made?.id ?? null;
+}
+
+/** Bill dates in a month that haven't posted yet, soonest first. */
+export function unpostedInMonth(rules: RecurringTransaction[], month: string) {
+  return rules
+    .filter((r) => !r.paused)
+    .flatMap((r) => datesInMonth(r, month, "").map((date) => ({ r, date })))
+    .sort((a, b) => a.date.localeCompare(b.date));
+}
+
 /** Dates still to come in a month (after today), for "coming up" lists. */
 export function datesInMonth(r: RecurringTransaction, month: string, after: string): string[] {
   const out: string[] = [];

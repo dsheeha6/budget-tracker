@@ -35,6 +35,25 @@ export type Category = {
   monthly_budget: number;
   archived: boolean;
   sort_order: number;
+  /** "bills" = the hidden category bill payments are filed under. */
+  kind: "budget" | "bills";
+  created_at: string;
+};
+
+export type GoalKind = "saving" | "investing" | "debt" | "fund";
+
+/** Money put toward a goal on a schedule. */
+export type GoalAutosave = {
+  id: string;
+  user_id: string;
+  goal_id: string;
+  amount: number;
+  every: number;
+  unit: RepeatUnit;
+  start_date: string;
+  posted: number;
+  next_date: string;
+  paused: boolean;
   created_at: string;
 };
 
@@ -47,6 +66,7 @@ export type SavingsGoal = {
   color: string;
   target_amount: number;
   target_date: string | null; // YYYY-MM-DD
+  kind: GoalKind;
   archived: boolean;
   sort_order: number;
   created_at: string;
@@ -82,9 +102,11 @@ export type RepeatUnit = "week" | "month" | "year";
 export type RecurringTransaction = {
   id: string;
   user_id: string;
-  category_id: string;
+  category_id: string; // the user's hidden Bills category
   amount: number;
-  merchant: string | null;
+  merchant: string | null; // the bill's name, e.g. "Spotify"
+  icon: string;
+  group_id: string | null; // folder, e.g. Subscriptions
   note: string | null;
   every: number;
   unit: RepeatUnit;

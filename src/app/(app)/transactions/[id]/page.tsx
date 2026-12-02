@@ -21,7 +21,7 @@ export default async function EditTransactionPage({ params }: PageProps<"/transa
   const transaction = txRes.data as Transaction;
   // Active categories, plus this transaction's own category even if archived.
   const categories = ((catRes.data ?? []) as Category[]).filter(
-    (c) => !c.archived || c.id === transaction.category_id,
+    (c) => c.kind === "budget" && (!c.archived || c.id === transaction.category_id),
   );
   const back = `/transactions?m=${transaction.date.slice(0, 7)}`;
 
@@ -57,8 +57,8 @@ export default async function EditTransactionPage({ params }: PageProps<"/transa
         <Link href={`/recurring/${series.id}`} className="card flex items-center gap-3 py-3 active:opacity-70">
           <span className="text-2xl">🔁</span>
           <span className="min-w-0 flex-1">
-            <span className="block font-medium">Repeats {repeatLabel(series.every, series.unit).toLowerCase()}</span>
-            <span className="block text-xs text-ink-soft">Changes here only affect this one. Tap to change the rest.</span>
+            <span className="block font-medium">{series.icon} {series.merchant} · {repeatLabel(series.every, series.unit).toLowerCase()}</span>
+            <span className="block text-xs text-ink-soft">A bill. Changes here only affect this payment. Tap to change the bill.</span>
           </span>
           <span className="text-zinc-400">›</span>
         </Link>

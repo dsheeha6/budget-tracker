@@ -10,7 +10,7 @@ export default async function EditGroupPage({ params }: PageProps<"/categories/g
   const { id } = await params;
   const { supabase } = await requireUser();
   const [catRes, groupRes] = await Promise.all([
-    supabase.from("categories").select("*").eq("archived", false).is("parent_id", null).order("sort_order").order("name"),
+    supabase.from("categories").select("*").eq("archived", false).eq("kind", "budget").is("parent_id", null).order("sort_order").order("name"),
     supabase.from("category_groups").select("*").order("sort_order").order("name"),
   ]);
   const groups = (groupRes.data ?? []) as CategoryGroup[];

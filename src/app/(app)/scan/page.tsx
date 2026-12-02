@@ -9,7 +9,7 @@ export default async function ScanPage() {
   const { supabase } = await requireUser();
   const [{ data: profile }, { data }, { data: groups }] = await Promise.all([
     supabase.from("profiles").select("is_pro").single(),
-    supabase.from("categories").select("*").eq("archived", false).order("sort_order").order("name"),
+    supabase.from("categories").select("*").eq("archived", false).eq("kind", "budget").order("sort_order").order("name"),
     supabase.from("category_groups").select("*").order("sort_order").order("name"),
   ]);
   const categories = (data ?? []) as Category[];

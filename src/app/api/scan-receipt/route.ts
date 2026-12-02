@@ -50,6 +50,7 @@ export async function POST(request: NextRequest) {
     .from("categories")
     .select("id, name")
     .eq("archived", false)
+    .eq("kind", "budget")
     .order("sort_order");
 
   // Store the photo and read it at the same time.

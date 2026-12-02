@@ -1,8 +1,21 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { currentMonth } from "@/lib/dates";
-import type { GoalContribution, SavingsGoal } from "@/lib/types";
+import { postDueAutosaves } from "@/lib/autosave";
+import type { GoalAutosave, GoalContribution, GoalKind, SavingsGoal } from "@/lib/types";
+
+/** What a goal is for. `verb` reads "Auto-save", "Auto-invest", "Auto-pay". */
+export const GOAL_KINDS: { key: GoalKind; label: string; icon: string; verb: string; done: string; placeholder: string }[] = [
+  { key: "saving", label: "Saving up", icon: "🎯", verb: "save", done: "Saved", placeholder: "New car" },
+  { key: "investing", label: "Investing", icon: "📈", verb: "invest", done: "Invested", placeholder: "Roth IRA" },
+  { key: "debt", label: "Paying off debt", icon: "💳", verb: "pay", done: "Paid off", placeholder: "Student loan" },
+  { key: "fund", label: "A fund", icon: "🛟", verb: "save", done: "In the fund", placeholder: "Emergency fund" },
+];
+export function goalKind(kind: GoalKind | undefined) {
+  return GOAL_KINDS.find((k) => k.key === kind) ?? GOAL_KINDS[0];
+}
 
 export type GoalProgress = SavingsGoal & {
+  autosave: GoalAutosave | null;
   saved: number;
   remaining: number;
   /** 0–100, capped. */
@@ -23,7 +36,11 @@ function monthsBetween(from: string, to: string): number {
   return (ty - fy) * 12 + (tm - fm);
 }
 
-export function goalProgress(goal: SavingsGoal, contributions: GoalContribution[]): GoalProgress {
+export function goalProgress(
+  goal: SavingsGoal,
+  contributions: GoalContribution[],
+  autosave: GoalAutosave | null = null,
+): GoalProgress {
   const thisMonth = currentMonth();
   const target = Number(goal.target_amount);
   let saved = 0;
@@ -50,6 +67,7 @@ export function goalProgress(goal: SavingsGoal, contributions: GoalContribution[
 
   return {
     ...goal,
+    autosave,
     target_amount: target,
     saved,
     remaining,
@@ -64,13 +82,22 @@ export function goalProgress(goal: SavingsGoal, contributions: GoalContribution[
 
 /** Every goal with its progress, active ones first. */
 export async function getGoals(supabase: SupabaseClient): Promise<GoalProgress[]> {
-  const [goalRes, contribRes] = await Promise.all([
+  await postDueAutosaves(supabase);
+  const [goalRes, contribRes, autoRes] = await Promise.all([
     supabase.from("savings_goals").select("*").order("sort_order").order("created_at"),
     supabase.from("goal_contributions").select("*"),
+    supabase.from("goal_autosaves").select("*"),
   ]);
   const contributions = (contribRes.data ?? []) as GoalContribution[];
+  const autosaves = (autoRes.data ?? []) as GoalAutosave[];
   return ((goalRes.data ?? []) as SavingsGoal[])
-    .map((g) => goalProgress(g, contributions.filter((c) => c.goal_id === g.id)))
+    .map((g) =>
+      goalProgress(
+        g,
+        contributions.filter((c) => c.goal_id === g.id),
+        autosaves.find((a) => a.goal_id === g.id) ?? null,
+      ),
+    )
     .sort((a, b) => Number(a.archived) - Number(b.archived));
 }
 

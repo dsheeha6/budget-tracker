@@ -8,7 +8,7 @@ export default async function NewCategoryPage({ searchParams }: PageProps<"/cate
   const { group, parent } = await searchParams;
   const [groupRes, mainRes] = await Promise.all([
     supabase.from("category_groups").select("*").order("sort_order").order("name"),
-    supabase.from("categories").select("*").eq("archived", false).is("parent_id", null).order("sort_order").order("name"),
+    supabase.from("categories").select("*").eq("archived", false).eq("kind", "budget").is("parent_id", null).order("sort_order").order("name"),
   ]);
   const defaultParentId = typeof parent === "string" ? parent : undefined;
 

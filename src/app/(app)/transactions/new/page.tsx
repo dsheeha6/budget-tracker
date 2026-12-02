@@ -5,17 +5,16 @@ import TransactionForm from "@/components/TransactionForm";
 import { cookies } from "next/headers";
 import { currentMonth, isValidMonth, monthStart, nextMonthStart, today } from "@/lib/dates";
 import { WARN_COOKIE } from "@/lib/theme";
-import { REPEAT_PRESETS, postDueRecurring } from "@/lib/recurring";
+import { postDueRecurring } from "@/lib/recurring";
 import { requireUser } from "@/lib/supabase/server";
 import type { Category, CategoryGroup } from "@/lib/types";
 
 export default async function NewTransactionPage({ searchParams }: PageProps<"/transactions/new">) {
   const { supabase } = await requireUser();
-  const { m, repeat } = await searchParams;
-  const repeatChoice = REPEAT_PRESETS.some((p) => p.key === repeat) ? String(repeat) : undefined;
+  const { m } = await searchParams;
   await postDueRecurring(supabase);
   const [{ data }, { data: groups }, { data: profile }] = await Promise.all([
-    supabase.from("categories").select("*").eq("archived", false).order("sort_order").order("name"),
+    supabase.from("categories").select("*").eq("archived", false).eq("kind", "budget").order("sort_order").order("name"),
     supabase.from("category_groups").select("*").order("sort_order").order("name"),
     supabase.from("profiles").select("is_pro").single(),
   ]);
@@ -25,7 +24,7 @@ export default async function NewTransactionPage({ searchParams }: PageProps<"/t
   // Adding from a past month on the dashboard → default to that month.
   const month = typeof m === "string" && isValidMonth(m) && m !== currentMonth() ? m : null;
   const defaultDate = month ? `${month}-01` : today();
-  const back = repeatChoice ? "/recurring" : month ? `/?m=${month}` : "/";
+  const back = month ? `/?m=${month}` : "/";
 
   // What each category has left this month, so Penny can check in before a
   // purchase goes over (unless that's turned off in Settings).
@@ -68,7 +67,6 @@ export default async function NewTransactionPage({ searchParams }: PageProps<"/t
         defaultDate={defaultDate}
         back={back}
         overspend={warn ? { month: thisMonth, totals: monthTotals } : undefined}
-        repeat={repeatChoice}
       />
     </div>
   );

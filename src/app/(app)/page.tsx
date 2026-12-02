@@ -6,11 +6,10 @@ import Logo from "@/components/Logo";
 import Penny from "@/components/Penny";
 import ProgressBar, { pastInBudget, statusColors, stayedInBudget } from "@/components/ProgressBar";
 import SubmitButton from "@/components/SubmitButton";
-import { getMonthSummary, type CategorySummary, type CategoryTotal, type GroupSummary, type Status } from "@/lib/budget";
+import { getMonthSummary, type BillsSummary, type CategorySummary, type CategoryTotal, type GroupSummary, type Status } from "@/lib/budget";
 import type { MonthlyIncome } from "@/lib/income";
-import { currentMonth, dayLabel, daysLeft, monthParam, today } from "@/lib/dates";
-import { datesInMonth, postDueRecurring } from "@/lib/recurring";
-import type { Category, RecurringTransaction } from "@/lib/types";
+import { currentMonth, dayLabel, daysLeft, monthParam } from "@/lib/dates";
+import { postDueRecurring } from "@/lib/recurring";
 import { money, moneyShort } from "@/lib/money";
 import { requireUser } from "@/lib/supabase/server";
 import { addStarterCategories } from "./categories/actions";
@@ -20,11 +19,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
   const month = monthParam((await searchParams).m);
   // Post any repeating purchases that came due before adding things up.
   await postDueRecurring(supabase);
-  const [summary, goals, recurringRes] = await Promise.all([
-    getMonthSummary(supabase, month),
-    getGoals(supabase),
-    supabase.from("recurring_transactions").select("*").eq("paused", false),
-  ]);
+  const [summary, goals] = await Promise.all([getMonthSummary(supabase, month), getGoals(supabase)]);
   const activeGoals = goals.filter((g) => !g.archived);
   const days = daysLeft(month);
   const isCurrent = month === currentMonth();
@@ -38,13 +33,6 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
   const overCount = summary.categories.filter((c) => c.status === "red").length;
   const inBudgetCount = summary.categories.filter((c) => c.budget > 0 && c.status !== "red").length;
   const budgetedCount = summary.categories.filter((c) => c.budget > 0).length;
-  // Repeating purchases still to come this month (or all of a future month).
-  const categoryById = new Map(summary.categories.map((c) => [c.id, c]));
-  const upcoming = past
-    ? []
-    : ((recurringRes.data ?? []) as RecurringTransaction[])
-        .flatMap((r) => datesInMonth(r, month, isCurrent ? today() : "").map((date) => ({ r, date })))
-        .sort((a, b) => a.date.localeCompare(b.date));
 
   return (
     <div className="space-y-4">
@@ -102,7 +90,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
                 />
               </section>
 
-              {!past && <UpcomingCard upcoming={upcoming} categoryById={categoryById} isCurrent={isCurrent} />}
+              <BillsCard bills={summary.bills} past={past} />
 
               {summary.income && <IncomeCard income={summary.income} budget={summary.totalBudget} spent={summary.totalSpent} />}
 
@@ -466,51 +454,46 @@ function EmptyState() {
   );
 }
 
-/** Bills and subscriptions still to come this month. */
-function UpcomingCard({
-  upcoming,
-  categoryById,
-  isCurrent,
-}: {
-  upcoming: { r: RecurringTransaction; date: string }[];
-  categoryById: Map<string, Category>;
-  isCurrent: boolean;
-}) {
-  const total = upcoming.reduce((sum, u) => sum + Number(u.r.amount), 0);
-  if (upcoming.length === 0) {
+/** Bills and subscriptions: paid so far this month and what's still coming. */
+function BillsCard({ bills, past }: { bills: BillsSummary; past: boolean }) {
+  if (bills.budget === 0) {
+    if (past || bills.count > 0) return null;
     return (
-      <Link href="/recurring" className="card flex items-center gap-3 py-3 active:opacity-70">
+      <Link href="/recurring/new" className="card flex items-center gap-3 py-3 active:opacity-70">
         <span className="text-xl">🔁</span>
-        <span className="flex-1 text-sm font-medium">
-          {isCurrent ? "No more bills this month" : "No bills set to repeat"}
-        </span>
+        <span className="flex-1 text-sm font-medium">Add your bills &amp; subscriptions</span>
         <span className="text-zinc-400">›</span>
       </Link>
     );
   }
-  const shown = upcoming.slice(0, 4);
+  const shown = bills.due.slice(0, 4);
   return (
-    <Link href="/recurring" className="card block space-y-2 active:opacity-80">
+    <Link href="/categories#bills" className="card block space-y-2 active:opacity-80">
       <div className="flex items-end justify-between gap-2">
-        <span className="font-hand font-bold">🔁 {isCurrent ? "Still to come" : "Bills this month"}</span>
-        <span className="text-sm font-semibold">{money(total)}</span>
+        <span className="font-hand font-bold">🔁 Bills</span>
+        <span className="text-sm">
+          <span className="font-semibold">{money(bills.spent)}</span>
+          <span className="text-zinc-500"> / {moneyShort(bills.budget)} paid</span>
+        </span>
       </div>
-      <ul className="space-y-1 text-sm">
-        {shown.map(({ r, date }) => {
-          const c = categoryById.get(r.category_id);
-          return (
+      <ProgressBar spent={bills.spent} budget={bills.budget} status="green" past={past} />
+      {shown.length > 0 ? (
+        <ul className="space-y-1 text-sm">
+          {shown.map(({ r, date }) => (
             <li key={`${r.id}-${date}`} className="flex justify-between gap-2">
               <span className="truncate">
-                {c?.icon} {r.merchant || c?.name || "Purchase"}
+                {r.icon} {r.merchant}
                 <span className="text-ink-soft"> · {dayLabel(date)}</span>
               </span>
               <span className="shrink-0">{money(Number(r.amount))}</span>
             </li>
-          );
-        })}
-      </ul>
-      {upcoming.length > shown.length && (
-        <div className="text-xs text-ink-soft">+{upcoming.length - shown.length} more</div>
+          ))}
+          {bills.due.length > shown.length && (
+            <li className="text-xs text-ink-soft">+{bills.due.length - shown.length} more</li>
+          )}
+        </ul>
+      ) : (
+        <div className="text-sm text-ink-soft">{past ? "All paid that month." : "All paid this month. 🎉"}</div>
       )}
     </Link>
   );
