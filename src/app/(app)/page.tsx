@@ -4,6 +4,7 @@ import MonthSwitcher from "@/components/MonthSwitcher";
 import { getGoals, type GoalProgress } from "@/lib/goals";
 import Logo from "@/components/Logo";
 import Penny from "@/components/Penny";
+import StackedIcon, { subCountLabel } from "@/components/StackedIcon";
 import ProgressBar, { pastInBudget, statusColors, stayedInBudget } from "@/components/ProgressBar";
 import SubmitButton from "@/components/SubmitButton";
 import { getMonthSummary, type BillsSummary, type CategorySummary, type CategoryTotal, type GroupSummary, type Status } from "@/lib/budget";
@@ -154,7 +155,8 @@ function CategoryCard({ category: c, month, past }: { category: CategoryTotal; m
         icon={c.icon}
         iconColor={c.color}
         name={c.name}
-        count={c.subs.length}
+        countLabel={subCountLabel(c.subs.length)}
+        behind={c.subs}
         totals={c}
         rows={[{ row: c.own, isSub: false }, ...c.subs.map((row) => ({ row, isSub: true }))]}
         month={month}
@@ -195,7 +197,7 @@ function GroupCard({ group, month, past }: { group: GroupSummary; month: string;
     <ExpandingCard
       icon={group.icon}
       name={group.name}
-      count={group.categories.length}
+      countLabel={`${group.categories.length} ${group.categories.length === 1 ? "category" : "categories"}`}
       totals={group}
       rows={group.categories.flatMap((c) => [
         { row: c.own, isSub: false },
@@ -213,7 +215,8 @@ function ExpandingCard({
   icon,
   iconColor,
   name,
-  count,
+  countLabel,
+  behind,
   totals,
   rows,
   month,
@@ -222,7 +225,9 @@ function ExpandingCard({
   icon: string;
   iconColor?: string;
   name: string;
-  count: number;
+  countLabel: string;
+  /** Sub category icons to tuck behind the main one. */
+  behind?: { icon: string; color?: string }[];
   totals: { spent: number; budget: number; remaining: number; status: Status };
   rows: { row: CategorySummary; isSub: boolean }[];
   month: string;
@@ -233,14 +238,11 @@ function ExpandingCard({
       <summary className="block cursor-pointer list-none space-y-2 p-4 [&::-webkit-details-marker]:hidden">
         <div className="flex items-center justify-between gap-3">
           <div className="flex min-w-0 items-center gap-2">
-            <span
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-zinc-200 text-lg dark:bg-zinc-800"
-              style={iconColor ? { backgroundColor: `${iconColor}26` } : undefined}
-            >
-              {icon}
+            <StackedIcon icon={icon} color={iconColor} behind={behind} />
+            <span className="min-w-0">
+              <span className="block truncate font-hand font-bold">{name}</span>
+              <span className="block truncate text-xs text-ink-soft">{countLabel}</span>
             </span>
-            <span className="truncate font-hand font-bold">{name}</span>
-            <span className="shrink-0 text-xs text-zinc-400">{count}</span>
           </div>
           <div className="flex shrink-0 items-center gap-2 text-sm">
             <span>

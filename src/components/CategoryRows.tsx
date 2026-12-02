@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { moneyShort } from "@/lib/money";
+import StackedIcon, { subCountLabel } from "@/components/StackedIcon";
 import type { Category } from "@/lib/types";
 
 const budgetText = (amount: number) => (amount > 0 ? moneyShort(amount) : "No budget");
@@ -19,13 +20,11 @@ export default function CategoryRows({ category: c, subs }: { category: Category
     <>
       <li className="flex items-center">
         <Link href={`/categories/${c.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 active:opacity-70">
-          <Icon category={c} />
+          <StackedIcon icon={c.icon} color={c.color} behind={subs} />
           <span className="min-w-0 flex-1">
             <span className="block truncate font-medium">{c.name}</span>
             {subs.length > 0 && (
-              <span className="block truncate text-xs text-ink-soft">
-                {subs.length} sub {subs.length === 1 ? "category" : "categories"}
-              </span>
+              <span className="block truncate text-xs text-ink-soft">{subCountLabel(subs.length)}</span>
             )}
           </span>
           <span className="shrink-0 text-zinc-500">{budgetText(subs.length > 0 && !open ? total : own)}</span>
