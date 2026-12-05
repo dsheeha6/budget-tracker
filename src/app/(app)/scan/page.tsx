@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import PageHeader from "@/components/PageHeader";
+import Penny from "@/components/Penny";
 import ReceiptScanner from "@/components/ReceiptScanner";
 import { today } from "@/lib/dates";
 import { requireUser } from "@/lib/supabase/server";
@@ -19,9 +20,9 @@ export default async function ScanPage() {
       <div className="mx-auto max-w-xl space-y-4">
         <PageHeader title="Scan receipt" back="/" />
         <div className="card space-y-2 text-center">
-          <div className="text-4xl">✨</div>
-          <h2 className="text-lg font-semibold">A Pro feature</h2>
-          <p className="text-sm text-zinc-500">
+          <Penny size={96} className="mx-auto" />
+          <h2 className="text-xl">A Pro feature</h2>
+          <p className="text-sm text-ink-soft">
             Receipt scanning reads the store, items, and total from a photo. It&apos;s part of Pro.
           </p>
         </div>
