@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import Penny from "@/components/Penny";
 import { money } from "@/lib/money";
 
-// The little show after money moves on a goal: coins drop into Penny's belly
+// The little show after money moves on a goal: coins drop into the bank (Penny)
 // when you add, and pop back out when you take some out. About 1.8 seconds;
 // tap anywhere to skip. With reduce motion on, it's just Penny and the line.
 const COINS = [
@@ -43,7 +43,7 @@ export default function CoinBurst({ kind, amount, onDone }: { kind: "in" | "out"
         ))}
       </div>
       <p className="card mt-4 animate-pop-up px-5 py-2 font-note text-2xl">
-        {into ? `+${money(amount)}. Into the belly!` : `−${money(amount)}. I'll miss it.`}
+        {into ? `+${money(amount)}. Into the bank!` : `−${money(amount)}. I'll miss it.`}
       </p>
     </div>,
     document.body,

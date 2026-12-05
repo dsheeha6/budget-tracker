@@ -31,7 +31,7 @@ export default async function GoalsPage() {
       {showTip && (
         <PennyTip id="goals" title="Saving up?">
           Make a goal for anything: a trip, a car, a rainy day. Add money as you go and I&apos;ll drop the coins in my
-          belly.
+          bank.
         </PennyTip>
       )}
 
