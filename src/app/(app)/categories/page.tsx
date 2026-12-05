@@ -1,19 +1,21 @@
 import Link from "next/link";
 import CategoryRows from "@/components/CategoryRows";
 import MonthSwitcher from "@/components/MonthSwitcher";
+import Penny from "@/components/Penny";
 import SubmitButton from "@/components/SubmitButton";
 import { currentMonth, dayLabel, monthLabel, monthParam, monthStart, nextMonthStart } from "@/lib/dates";
+import { monthlyIncome, type MonthlyIncome } from "@/lib/income";
 import { money, moneyShort } from "@/lib/money";
 import { datesInMonth, postDueRecurring, repeatLabel } from "@/lib/recurring";
 import { requireUser } from "@/lib/supabase/server";
-import type { Category, CategoryGroup, RecurringTransaction } from "@/lib/types";
+import type { Category, CategoryGroup, Profile, RecurringTransaction } from "@/lib/types";
 import { setArchived } from "./actions";
 
 export default async function CategoriesPage({ searchParams }: PageProps<"/categories">) {
   const { supabase } = await requireUser();
   const month = monthParam((await searchParams).m);
   await postDueRecurring(supabase);
-  const [catRes, groupRes, billRes, paidRes] = await Promise.all([
+  const [catRes, groupRes, billRes, paidRes, profileRes] = await Promise.all([
     supabase.from("categories").select("*").eq("kind", "budget").order("sort_order").order("name"),
     supabase.from("category_groups").select("*").order("sort_order").order("name"),
     supabase.from("recurring_transactions").select("*").order("next_date").order("merchant"),
@@ -23,7 +25,12 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/categ
       .not("recurring_id", "is", null)
       .gte("date", monthStart(month))
       .lt("date", nextMonthStart(month)),
+    supabase
+      .from("profiles")
+      .select("pay_amount, pay_frequency, retirement_per_paycheck, tax_per_paycheck")
+      .maybeSingle(),
   ]);
+  const income = profileRes.data ? monthlyIncome(profileRes.data as Profile) : null;
   const categories = (catRes.data ?? []) as Category[];
   const bills = (billRes.data ?? []) as RecurringTransaction[];
   const finished = (r: RecurringTransaction) => !!r.end_date && r.next_date > r.end_date;
@@ -52,7 +59,7 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/categ
   return (
     <div className="space-y-4">
       <header className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold">Budgets</h1>
+        <h1 className="font-hand text-4xl font-bold">Budgets</h1>
         <div className="flex gap-2">
           <Link href="/categories/groups/new" className="no-callout btn-secondary px-4 py-2">
             + Folder
@@ -65,17 +72,14 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/categ
 
       <MonthSwitcher month={month} basePath="/categories" />
 
-      <div className="card space-y-1 py-3">
-        <div className="flex justify-between font-semibold">
-          <span>Total for {monthLabel(month).split(" ")[0]}</span>
-          <span>{money(total)}</span>
-        </div>
-        <div className="flex justify-between text-sm text-ink-soft">
-          <span>Categories {money(categoriesTotal)} + bills {money(billsTotal)}</span>
-        </div>
-      </div>
+      <PlanCard
+        monthName={monthLabel(month).split(" ")[0]}
+        categories={categoriesTotal}
+        bills={billsTotal}
+        income={income}
+      />
 
-      {active.length === 0 && <p className="card text-center text-zinc-500">No categories yet.</p>}
+      {active.length === 0 && <p className="card text-center text-ink-soft">No categories yet.</p>}
 
       <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
         {loose.length > 0 && <CategoryList categories={loose} subsOf={subsOf} />}
@@ -87,20 +91,22 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/categ
             .reduce((sum, c) => sum + Number(c.monthly_budget), 0);
           return (
             <section key={g.id}>
-              <div className="mb-1 flex items-center justify-between px-1">
-                <Link href={`/categories/groups/${g.id}`} className="flex items-center gap-1 py-1 font-semibold">
-                  <span>{g.icon}</span> {g.name}
-                  <span className="text-sm font-normal text-zinc-400">· {moneyShort(groupTotal)}</span>
-                  <span className="ml-1 text-xs font-normal text-accent">Edit</span>
+              <div className="mb-1.5 flex items-center justify-between px-1">
+                <Link href={`/categories/groups/${g.id}`} className="flex min-w-0 items-baseline gap-1.5 py-1">
+                  <span className="truncate font-hand text-xl font-bold">
+                    {g.icon} {g.name}
+                  </span>
+                  <span className="shrink-0 text-sm text-ink-soft">{moneyShort(groupTotal)}</span>
+                  <span className="shrink-0 text-xs font-semibold text-accent">Edit</span>
                 </Link>
-                <Link href={`/categories/new?group=${g.id}`} className="px-2 py-1 text-sm font-semibold text-accent">
+                <Link href={`/categories/new?group=${g.id}`} className="shrink-0 px-2 py-1 font-hand font-bold text-accent">
                   + Add
                 </Link>
               </div>
               {inside.length > 0 ? (
                 <CategoryList categories={inside} subsOf={subsOf} />
               ) : (
-                <p className="card py-3 text-sm text-zinc-500">Empty folder. Tap Edit to choose categories, or + Add to make a new one.</p>
+                <p className="card py-3 text-sm text-ink-soft">Empty folder. Tap Edit to choose categories, or + Add to make a new one.</p>
               )}
             </section>
           );
@@ -112,7 +118,7 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/categ
 
       {archived.length > 0 && (
         <section>
-          <h2 className="mb-2 px-1 text-sm font-medium text-zinc-500">Archived</h2>
+          <h2 className="mb-2 px-1 font-hand font-semibold text-ink-soft">Archived</h2>
           <ul className="card divide-y divide-zinc-200 p-0 dark:divide-zinc-800">
             {archived.map((c) => (
               <li key={c.id} className="flex items-center gap-3 px-4 py-2">
@@ -131,6 +137,98 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/categ
         </section>
       )}
     </div>
+  );
+}
+
+/**
+ * The month's plan: categories + bills, split on one inked bar. With a
+ * paycheck set, the bar's full width is take-home pay and Penny says whether
+ * the plan fits.
+ */
+function PlanCard({
+  monthName,
+  categories,
+  bills,
+  income,
+}: {
+  monthName: string;
+  categories: number;
+  bills: number;
+  income: MonthlyIncome | null;
+}) {
+  const total = categories + bills;
+  const takeHome = income?.takeHome ?? 0;
+  const scale = Math.max(total, takeHome);
+  const pct = (x: number) => (scale > 0 ? (x / scale) * 100 : 0);
+  const unplanned = takeHome - total;
+  const over = income !== null && unplanned < 0;
+
+  let line: string | null = null;
+  let lineColor = "text-brand-blue";
+  if (total > 0 && income) {
+    if (over) {
+      line = `we’ve planned ${money(-unplanned)} more than you take home…`;
+      lineColor = "text-brand-red";
+    } else if (unplanned < 1) {
+      line = "every dollar has a job. love that.";
+      lineColor = "text-brand-green";
+    } else {
+      line = `${money(unplanned)} of your paycheck is still free`;
+    }
+  } else if (total > 0) {
+    line = "add your paycheck in Settings and I’ll check it fits";
+    lineColor = "text-ink-soft";
+  }
+
+  return (
+    <section className="card space-y-3" style={{ "--ink-radius": "24px" } as React.CSSProperties}>
+      <div className="flex items-end justify-between gap-2">
+        <div>
+          <div className="font-hand font-semibold text-ink-soft">Planned for {monthName}</div>
+          <div className="text-4xl font-bold tracking-tight">{money(total)}</div>
+          {income && (
+            <div className="text-sm font-medium text-ink-soft">
+              of {income.isAverage && "≈"}
+              {moneyShort(takeHome)} take-home
+            </div>
+          )}
+        </div>
+        <Penny size={84} mood={over ? "worried" : "happy"} />
+      </div>
+      {total > 0 && (
+        <>
+          <div
+            className="flex h-6 w-full overflow-hidden rounded-full border-[2.5px] border-ink bg-card p-[2px]"
+            style={{ filter: "url(#ink-wobble)" }}
+            aria-hidden
+          >
+            {categories > 0 && (
+              <div
+                className={`h-full bg-brand-blue ${bills > 0 ? "rounded-l-full border-r-2 border-ink/60" : "rounded-full"}`}
+                style={{ width: `max(${pct(categories)}%, 0.75rem)` }}
+              />
+            )}
+            {bills > 0 && (
+              <div
+                className={`h-full bg-brand-green ${categories > 0 ? "rounded-r-full" : "rounded-full"} ${over ? "" : "border-r-2 border-ink/60"}`}
+                style={{ width: `max(${pct(bills)}%, 0.75rem)` }}
+              />
+            )}
+          </div>
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
+            <span className="flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-full border-2 border-ink bg-brand-blue" aria-hidden />
+              Categories <span className="font-semibold">{money(categories)}</span>
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span className="h-3 w-3 rounded-full border-2 border-ink bg-brand-green" aria-hidden />
+              Bills <span className="font-semibold">{money(bills)}</span>
+            </span>
+          </div>
+        </>
+      )}
+      {line && <p className={`font-note text-2xl leading-none ${lineColor}`}>{line}</p>}
+    </section>
   );
 }
 
@@ -191,16 +289,16 @@ function BillsSection({
           {sections.map((sec) => (
             <div key={sec.key}>
               {sec.title && (
-                <div className="mb-1 flex items-center justify-between px-1 text-sm font-semibold">
+                <div className="mb-1.5 flex items-baseline justify-between gap-2 px-1">
                   {sec.key === "loose" ? (
-                    <span>{sec.title}</span>
+                    <span className="truncate font-hand text-lg font-bold">{sec.title}</span>
                   ) : (
-                    <Link href={`/categories/groups/${sec.key}`} className="py-1">
-                      {sec.title}
-                      <span className="ml-1 text-xs font-normal text-accent">Edit</span>
+                    <Link href={`/categories/groups/${sec.key}`} className="flex min-w-0 items-baseline gap-1.5 py-1">
+                      <span className="truncate font-hand text-lg font-bold">{sec.title}</span>
+                      <span className="shrink-0 text-xs font-semibold text-accent">Edit</span>
                     </Link>
                   )}
-                  <span className="font-normal text-zinc-400">{money(sum(sec.items))}</span>
+                  <span className="shrink-0 text-sm text-ink-soft">{money(sum(sec.items))}</span>
                 </div>
               )}
               <ul className="card divide-y divide-zinc-200 p-0 dark:divide-zinc-800">
@@ -214,7 +312,7 @@ function BillsSection({
                         {r.icon}
                       </span>
                       <span className="min-w-0 flex-1">
-                        <span className="block truncate font-medium">{r.merchant}</span>
+                        <span className="block truncate font-hand font-bold">{r.merchant}</span>
                         <span className="block truncate text-xs text-ink-soft">
                           {repeatLabel(r.every, r.unit)} ·{" "}
                           {r.paused ? "paused" : finished(r) ? "finished" : `next ${dayLabel(r.next_date)}`}

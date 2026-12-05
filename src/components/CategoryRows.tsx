@@ -22,7 +22,7 @@ export default function CategoryRows({ category: c, subs }: { category: Category
         <Link href={`/categories/${c.id}`} className="flex min-w-0 flex-1 items-center gap-3 py-3 pl-4 active:opacity-70">
           <StackedIcon icon={c.icon} color={c.color} behind={subs} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate font-medium">{c.name}</span>
+            <span className="block truncate font-hand font-bold">{c.name}</span>
             {subs.length > 0 && (
               <span className="block truncate text-xs text-ink-soft">{subCountLabel(subs.length)}</span>
             )}
@@ -50,7 +50,7 @@ export default function CategoryRows({ category: c, subs }: { category: Category
           <li key={s.id}>
             <Link href={`/categories/${s.id}`} className="flex items-center gap-3 bg-ink/5 py-3 pl-4 active:opacity-70">
               <Icon category={s} />
-              <span className="min-w-0 flex-1 truncate font-medium">{s.name}</span>
+              <span className="min-w-0 flex-1 truncate font-hand font-semibold">{s.name}</span>
               <span className="shrink-0 text-zinc-500">{budgetText(Number(s.monthly_budget))}</span>
               <span className="flex w-11 shrink-0 justify-center text-zinc-400">›</span>
             </Link>
