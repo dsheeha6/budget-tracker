@@ -1,5 +1,6 @@
 import Link from "next/link";
 import GoalCard from "@/components/GoalCard";
+import HomeTour from "@/components/HomeTour";
 import MonthSwitcher from "@/components/MonthSwitcher";
 import { getGoals, type GoalProgress } from "@/lib/goals";
 import Logo from "@/components/Logo";
@@ -20,7 +21,11 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
   const month = monthParam((await searchParams).m);
   // Post any repeating purchases that came due before adding things up.
   await postDueRecurring(supabase);
-  const [summary, goals] = await Promise.all([getMonthSummary(supabase, month), getGoals(supabase)]);
+  const [summary, goals, { data: profile }] = await Promise.all([
+    getMonthSummary(supabase, month),
+    getGoals(supabase),
+    supabase.from("profiles").select("tour_done_at").single(),
+  ]);
   const activeGoals = goals.filter((g) => !g.archived);
   const days = daysLeft(month);
   const isCurrent = month === currentMonth();
@@ -49,7 +54,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
           <div className="space-y-4 lg:grid lg:grid-cols-3 lg:items-start lg:gap-4 lg:space-y-0">
             <div className="space-y-4">
               {/* Total card */}
-              <section className="card space-y-3" style={{ "--ink-radius": "24px" } as React.CSSProperties}>
+              <section data-tour="month" className="card space-y-3" style={{ "--ink-radius": "24px" } as React.CSSProperties}>
                 <div className="flex items-end justify-between gap-2">
                   <div>
                     <div className="font-hand font-semibold text-ink-soft">{past ? "Spent that month" : "Spent so far"}</div>
@@ -99,7 +104,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
             </div>
 
             {/* Categories and folders */}
-            <section className="space-y-2 lg:col-span-2 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3 lg:space-y-0">
+            <section data-tour="categories" className="space-y-2 lg:col-span-2 lg:grid lg:grid-cols-2 lg:items-start lg:gap-3 lg:space-y-0">
               {sections.map((s) =>
                 s.kind === "category" ? (
                   <CategoryCard key={s.category.id} category={s.category} month={month} past={past} />
@@ -116,7 +121,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
 
       {/* Quick add (+ scan for Pro) */}
       {summary.hasCategories && (
-        <div className="fixed right-5 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex lg:right-8 lg:bottom-8 flex-col items-center gap-3">
+        <div data-tour="add" className="fixed right-5 bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 flex lg:right-8 lg:bottom-8 flex-col items-center gap-3">
           {summary.isPro && (
             <Link
               href="/scan"
@@ -144,6 +149,9 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
           </Link>
         </div>
       )}
+
+      {/* Penny's tour, once, right after setup */}
+      {isCurrent && summary.hasCategories && profile && !profile.tour_done_at && <HomeTour />}
     </div>
   );
 }

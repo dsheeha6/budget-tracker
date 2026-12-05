@@ -2,6 +2,7 @@ import Link from "next/link";
 import CategoryRows from "@/components/CategoryRows";
 import MonthSwitcher from "@/components/MonthSwitcher";
 import Penny from "@/components/Penny";
+import PennyTip from "@/components/PennyTip";
 import SubmitButton from "@/components/SubmitButton";
 import { currentMonth, dayLabel, monthLabel, monthParam, monthStart, nextMonthStart } from "@/lib/dates";
 import { monthlyIncome, type MonthlyIncome } from "@/lib/income";
@@ -27,9 +28,10 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/categ
       .lt("date", nextMonthStart(month)),
     supabase
       .from("profiles")
-      .select("pay_amount, pay_frequency, retirement_per_paycheck, tax_per_paycheck")
+      .select("pay_amount, pay_frequency, retirement_per_paycheck, tax_per_paycheck, tips_seen")
       .maybeSingle(),
   ]);
+  const showTip = profileRes.data ? !profileRes.data.tips_seen?.includes("budgets") : false;
   const income = profileRes.data ? monthlyIncome(profileRes.data as Profile) : null;
   const categories = (catRes.data ?? []) as Category[];
   const bills = (billRes.data ?? []) as RecurringTransaction[];
@@ -69,6 +71,12 @@ export default async function CategoriesPage({ searchParams }: PageProps<"/categ
           </Link>
         </div>
       </header>
+
+      {showTip && (
+        <PennyTip id="budgets" title="This is your plan">
+          Change any amount, add categories or folders, and put repeating bills under Bills so they stop surprising you.
+        </PennyTip>
+      )}
 
       <MonthSwitcher month={month} basePath="/categories" />
 

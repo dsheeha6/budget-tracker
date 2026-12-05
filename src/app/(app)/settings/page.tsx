@@ -3,6 +3,8 @@ import { AppearancePicker, WarnToggle } from "@/components/AppearanceSettings";
 import IncomeForm from "@/components/IncomeForm";
 import { THEME_COOKIE, WARN_COOKIE, parseTheme } from "@/lib/theme";
 import OverallBudgetForm from "@/components/OverallBudgetForm";
+import PennyTip from "@/components/PennyTip";
+import { replayTour } from "../tour-actions";
 import SubmitButton from "@/components/SubmitButton";
 import { requireUser } from "@/lib/supabase/server";
 import { signOut } from "./actions";
@@ -13,7 +15,7 @@ export default async function SettingsPage() {
   const [{ data: profile }, { data: userData }] = await Promise.all([
     supabase
       .from("profiles")
-      .select("is_pro, monthly_budget, pay_amount, pay_frequency, retirement_per_paycheck, tax_per_paycheck")
+      .select("is_pro, monthly_budget, pay_amount, pay_frequency, retirement_per_paycheck, tax_per_paycheck, tips_seen")
       .single(),
     supabase.auth.getUser(),
   ]);
@@ -21,6 +23,13 @@ export default async function SettingsPage() {
   return (
     <div className="space-y-4">
       <h1 className="text-2xl font-bold">Settings</h1>
+
+      {profile && !profile.tips_seen?.includes("settings") && (
+        <PennyTip id="settings" title="The control room">
+          Your paycheck, light or dark mode, and my over-budget alerts live here. Muting me is allowed. Rude, but
+          allowed.
+        </PennyTip>
+      )}
 
       <div className="space-y-4 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
         {profile && (
@@ -47,6 +56,12 @@ export default async function SettingsPage() {
               <span className="font-medium">{profile?.is_pro ? "Pro ✨" : "Free"}</span>
             </div>
           </section>
+
+          <form action={replayTour}>
+            <SubmitButton className="btn-secondary w-full" pendingText="Calling Penny…">
+              Replay Penny&apos;s tour
+            </SubmitButton>
+          </form>
 
           <form action={signOut}>
             <SubmitButton className="btn-secondary w-full" pendingText="Signing out…">

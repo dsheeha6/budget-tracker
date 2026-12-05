@@ -11,6 +11,9 @@ export type Profile = {
   pay_frequency: PayFrequency;
   retirement_per_paycheck: number;
   tax_per_paycheck: number;
+  onboarded_at: string | null; // finished or skipped first-run setup
+  tour_done_at: string | null; // finished or skipped Penny's Home tour
+  tips_seen: string[]; // one-time tips dismissed, e.g. ["goals"]
   created_at: string;
 };
 

@@ -1,13 +1,18 @@
 import Link from "next/link";
 import GoalCard from "@/components/GoalCard";
 import Penny from "@/components/Penny";
+import PennyTip from "@/components/PennyTip";
 import { getGoals } from "@/lib/goals";
 import { money, moneyShort } from "@/lib/money";
 import { requireUser } from "@/lib/supabase/server";
 
 export default async function GoalsPage() {
   const { supabase } = await requireUser();
-  const goals = await getGoals(supabase);
+  const [goals, { data: profile }] = await Promise.all([
+    getGoals(supabase),
+    supabase.from("profiles").select("tips_seen").single(),
+  ]);
+  const showTip = profile ? !profile.tips_seen?.includes("goals") : false;
   const active = goals.filter((g) => !g.archived);
   const archived = goals.filter((g) => g.archived);
   const saved = active.reduce((sum, g) => sum + g.saved, 0);
@@ -22,6 +27,13 @@ export default async function GoalsPage() {
           + Goal
         </Link>
       </header>
+
+      {showTip && (
+        <PennyTip id="goals" title="Saving up?">
+          Make a goal for anything: a trip, a car, a rainy day. Add money as you go and I&apos;ll drop the coins in my
+          belly.
+        </PennyTip>
+      )}
 
       {active.length === 0 ? (
         <section className="card space-y-3 text-center">
