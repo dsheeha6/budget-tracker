@@ -93,6 +93,7 @@ export default async function GoalPage({ params }: PageProps<"/goals/[id]">) {
                         className="btn-secondary w-full"
                         pendingText="…"
                         confirmMessage={`Stop auto-${kind.verb}? What it already put in stays.`}
+                        confirmLabel="Stop"
                       >
                         Stop
                       </SubmitButton>
@@ -138,6 +139,7 @@ export default async function GoalPage({ params }: PageProps<"/goals/[id]">) {
                         className="flex h-9 w-9 items-center justify-center rounded-full text-ink-soft active:bg-line"
                         pendingText="…"
                         confirmMessage="Remove this entry?"
+                        confirmLabel="Remove"
                       >
                         <span aria-label="Remove">×</span>
                       </SubmitButton>
