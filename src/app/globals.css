@@ -178,12 +178,99 @@ h3 {
   animation: skeleton-pulse 1.2s ease-in-out infinite;
 }
 
+/* Goal coins: drop into Penny's belly, or pop back out (CoinBurst). */
+.coin {
+  position: absolute;
+  top: 14%;
+  left: calc(50% + var(--coin-x) - 14px);
+  display: flex;
+  height: 28px;
+  width: 28px;
+  align-items: center;
+  justify-content: center;
+  border: 2.5px solid #2a2521;
+  border-radius: 9999px;
+  background: #f2c94c;
+  color: #2a2521;
+  font: 800 14px/1 var(--font-shantell);
+  box-shadow: inset -3px -3px 0 #c99a2e;
+  opacity: 0;
+  animation-duration: 0.9s;
+  animation-fill-mode: both;
+  animation-timing-function: cubic-bezier(0.5, 0, 0.75, 0.4);
+}
+.coin-in {
+  animation-name: coin-in;
+}
+.coin-out {
+  animation-name: coin-out;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.4, 1);
+}
+@keyframes coin-in {
+  0% {
+    opacity: 0;
+    transform: translate(0, -170px) rotate(-30deg);
+  }
+  15% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 1;
+    transform: translate(calc(var(--coin-x) * -1), 0) rotate(160deg) scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--coin-x) * -1), 18px) rotate(180deg) scale(0.4);
+  }
+}
+@keyframes coin-out {
+  0% {
+    opacity: 0;
+    transform: translate(calc(var(--coin-x) * -1), 18px) scale(0.4);
+  }
+  20% {
+    opacity: 1;
+  }
+  75% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(calc(var(--coin-x) * 1.8), -160px) rotate(220deg);
+  }
+}
+/* Penny squishes as the coins land, or wobbles as they leave. */
+.coin-gulp {
+  animation: coin-gulp 0.5s ease-out 0.7s both;
+}
+@keyframes coin-gulp {
+  50% {
+    transform: scale(1.06, 0.92) translateY(6px);
+  }
+}
+.coin-shake {
+  animation: coin-shake 0.5s ease-in-out 0.1s 2 both;
+}
+@keyframes coin-shake {
+  25% {
+    transform: rotate(-6deg);
+  }
+  75% {
+    transform: rotate(6deg);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .penny-bob,
   .animate-fade-in,
   .animate-pop-up,
-  .skeleton {
+  .skeleton,
+  .coin-gulp,
+  .coin-shake {
     animation: none;
+  }
+  .coin {
+    display: none;
   }
 }
 

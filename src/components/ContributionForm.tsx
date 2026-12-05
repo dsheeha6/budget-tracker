@@ -1,8 +1,10 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { addContribution, type FormState } from "@/app/(app)/goals/actions";
+import CoinBurst from "@/components/CoinBurst";
 import SubmitButton from "@/components/SubmitButton";
+import { parseMoney } from "@/lib/money";
 import { useFormAction } from "@/lib/useFormAction";
 
 // Quick "put money in" form on a goal's screen. Clears itself after each save.
@@ -10,9 +12,16 @@ export default function ContributionForm({ goalId, defaultDate }: { goalId: stri
   const { state, pending, onSubmit } = useFormAction<FormState>(addContribution, null);
   const [kind, setKind] = useState<"in" | "out">("in");
   const formRef = useRef<HTMLFormElement>(null);
+  const [burst, setBurst] = useState<{ kind: "in" | "out"; amount: number } | null>(null);
+  const endBurst = useCallback(() => setBurst(null), []);
 
+  // Saved: play the coins (read the amount before the form clears), then reset.
   useEffect(() => {
-    if (state && !state.error) formRef.current?.reset();
+    if (!state || state.error || !formRef.current) return;
+    const amount = parseMoney(new FormData(formRef.current).get("amount"));
+    const kind = new FormData(formRef.current).get("kind") === "out" ? "out" : "in";
+    formRef.current.reset();
+    if (!Number.isNaN(amount)) setBurst({ kind, amount });
   }, [state]);
 
   return (
@@ -57,6 +66,7 @@ export default function ContributionForm({ goalId, defaultDate }: { goalId: stri
       </div>
       {state?.error && <p className="text-sm text-brand-red">{state.error}</p>}
       <SubmitButton pending={pending} className={kind === "in" ? "btn-savings w-full" : "btn-danger w-full"}>{kind === "in" ? "Add to goal" : "Take out of goal"}</SubmitButton>
+      {burst && <CoinBurst kind={burst.kind} amount={burst.amount} onDone={endBurst} />}
     </form>
   );
 }
