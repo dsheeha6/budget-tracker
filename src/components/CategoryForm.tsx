@@ -98,7 +98,7 @@ export default function CategoryForm({
       <div>
         <label className="label" htmlFor="monthly_budget">Monthly budget</label>
         <div className="relative">
-          <span className="absolute top-1/2 left-4 -translate-y-1/2 text-zinc-500">$</span>
+          <span className="absolute top-1/2 left-4 -translate-y-1/2 text-ink-soft">$</span>
           <input
             id="monthly_budget"
             name="monthly_budget"
@@ -109,7 +109,7 @@ export default function CategoryForm({
           />
         </div>
         {category && (
-          <p className="mt-1 text-xs text-zinc-500">Changes apply to this month onward. Past months keep their budget.</p>
+          <p className="mt-1 text-xs text-ink-soft">Changes apply to this month onward. Past months keep their budget.</p>
         )}
       </div>
 
@@ -135,7 +135,7 @@ export default function CategoryForm({
         </div>
       </fieldset>
 
-      {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
+      {state?.error && <p className="text-sm font-semibold text-brand-red">{state.error}</p>}
 
       <SubmitButton pending={pending}>{category ? "Save" : "Add category"}</SubmitButton>
     </form>

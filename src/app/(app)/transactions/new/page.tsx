@@ -57,7 +57,7 @@ export default async function NewTransactionPage({ searchParams }: PageProps<"/t
       {profile?.is_pro && (
         <Link href="/scan" className="card flex items-center gap-3 py-3 active:opacity-70">
           <span className="text-2xl">📷</span>
-          <span className="flex-1 font-medium">Scan a receipt instead</span>
+          <span className="flex-1 font-hand font-bold">Scan a receipt instead</span>
           <span className="text-zinc-400">›</span>
         </Link>
       )}

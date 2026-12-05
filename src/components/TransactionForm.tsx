@@ -75,8 +75,9 @@ export default function TransactionForm({
       <input type="hidden" name="back" value={back} />
       <input type="hidden" name="category_id" value={categoryId} />
 
-      <div className="flex items-center justify-center gap-1 py-2">
-        <span className="text-4xl font-semibold text-zinc-400">$</span>
+      {/* The amount, big, on its own inked card. */}
+      <div className="card flex items-center justify-center gap-1 py-5" style={{ "--ink-radius": "24px" } as React.CSSProperties}>
+        <span className="text-4xl font-semibold text-ink-soft">$</span>
         <input
           name="amount"
           inputMode="decimal"
@@ -86,12 +87,12 @@ export default function TransactionForm({
           placeholder="0.00"
           defaultValue={transaction ? Math.abs(transaction.amount).toFixed(2) : ""}
           aria-label="Amount"
-          className="w-48 bg-transparent text-center text-5xl font-bold outline-none placeholder:text-zinc-300 dark:placeholder:text-zinc-700"
+          className="w-48 bg-transparent text-center text-5xl font-bold tracking-tight outline-none placeholder:text-ink-faint"
         />
       </div>
 
       <div>
-        <span className="label">Category</span>
+        <span className="mb-2 block px-1 font-hand text-lg font-bold">Category</span>
         <CategoryPicker categories={categories} groups={groups} value={categoryId} onChange={setCategoryId} />
       </div>
 
@@ -123,12 +124,12 @@ export default function TransactionForm({
           <input id="note" name="note" defaultValue={transaction?.note ?? ""} placeholder="Optional" className="input" />
         </div>
         <label className="flex items-center gap-3 py-1">
-          <input type="checkbox" name="refund" defaultChecked={isRefund} className="h-5 w-5 accent-[var(--accent)]" />
-          <span>This is a refund / return</span>
+          <input type="checkbox" name="refund" defaultChecked={isRefund} className="h-5 w-5 accent-[var(--blue)]" />
+          <span className="font-medium">This is a refund / return</span>
         </label>
       </div>
 
-      {state?.error && <p className="text-sm text-red-600">{state.error}</p>}
+      {state?.error && <p className="text-sm font-semibold text-brand-red">{state.error}</p>}
 
       <SubmitButton pending={pending}>{transaction ? "Save changes" : "Add purchase"}</SubmitButton>
     </form>

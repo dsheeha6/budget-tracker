@@ -57,7 +57,7 @@ export default async function EditTransactionPage({ params }: PageProps<"/transa
         <Link href={`/recurring/${series.id}`} className="card flex items-center gap-3 py-3 active:opacity-70">
           <span className="text-2xl">🔁</span>
           <span className="min-w-0 flex-1">
-            <span className="block font-medium">{series.icon} {series.merchant} · {repeatLabel(series.every, series.unit).toLowerCase()}</span>
+            <span className="block font-hand font-bold">{series.icon} {series.merchant} · {repeatLabel(series.every, series.unit).toLowerCase()}</span>
             <span className="block text-xs text-ink-soft">A bill. Changes here only affect this payment. Tap to change the bill.</span>
           </span>
           <span className="text-zinc-400">›</span>
@@ -74,7 +74,7 @@ export default async function EditTransactionPage({ params }: PageProps<"/transa
         <a href={receiptUrl} target="_blank" rel="noreferrer" className="card flex items-center gap-3 py-3">
           {/* eslint-disable-next-line @next/next/no-img-element -- signed private URL */}
           <img src={receiptUrl} alt="Receipt" className="h-14 w-10 rounded object-cover" />
-          <span className="flex-1 font-medium">View receipt</span>
+          <span className="flex-1 font-hand font-bold">View receipt</span>
           <span className="text-zinc-400">›</span>
         </a>
       )}

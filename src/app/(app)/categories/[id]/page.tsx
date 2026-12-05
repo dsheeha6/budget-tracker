@@ -36,11 +36,8 @@ export default async function EditCategoryPage({ params }: PageProps<"/categorie
       {!category.parent_id && (
         <section className="card space-y-2">
           <div className="flex items-center justify-between gap-2">
-            <h2 className="font-semibold">Sub categories</h2>
-            <Link
-              href={`/categories/new?parent=${category.id}`}
-              className="rounded-xl bg-zinc-200 px-3 py-2 text-sm font-semibold dark:bg-zinc-800"
-            >
+            <h2 className="text-xl">Sub categories</h2>
+            <Link href={`/categories/new?parent=${category.id}`} className="no-callout btn-secondary px-3 py-1.5 text-sm">
               + Sub category
             </Link>
           </div>
@@ -49,9 +46,14 @@ export default async function EditCategoryPage({ params }: PageProps<"/categorie
               {subs.map((s) => (
                 <li key={s.id}>
                   <Link href={`/categories/${s.id}`} className="flex items-center gap-2 py-2 active:opacity-70">
-                    <span>{s.icon}</span>
-                    <span className="flex-1 truncate">{s.name}</span>
-                    <span className="text-zinc-500">
+                    <span
+                      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full"
+                      style={{ backgroundColor: `${s.color}26` }}
+                    >
+                      {s.icon}
+                    </span>
+                    <span className="flex-1 truncate font-hand font-bold">{s.name}</span>
+                    <span className="text-ink-soft">
                       {Number(s.monthly_budget) > 0 ? moneyShort(Number(s.monthly_budget)) : "No budget"}
                     </span>
                     <span className="text-zinc-400">›</span>
@@ -60,7 +62,7 @@ export default async function EditCategoryPage({ params }: PageProps<"/categorie
               ))}
             </ul>
           ) : (
-            <p className="text-sm text-zinc-500">Split this up, like Coffee under Food. Their budgets add to this one.</p>
+            <p className="text-sm text-ink-soft">Split this up, like Coffee under Food. Their budgets add to this one.</p>
           )}
         </section>
       )}
@@ -94,7 +96,7 @@ function MoveToBillsCard({ category }: { category: Category }) {
       <summary className="flex cursor-pointer list-none items-center gap-3">
         <span className="text-xl">🔁</span>
         <span className="flex-1">
-          <span className="block font-semibold">Is this a bill?</span>
+          <span className="block font-hand text-lg font-bold">Is this a bill?</span>
           <span className="block text-xs text-ink-soft">
             Move it to Bills &amp; subscriptions. It&apos;s added to your spending on each date.
           </span>

@@ -36,8 +36,8 @@ export default function CategoryPicker({
     <div className="space-y-3">
       {sections.map((section) => (
         <div key={section.key}>
-          {section.title && <div className="mb-1 px-1 text-xs font-medium text-zinc-500">{section.title}</div>}
-          <div className="grid grid-cols-3 gap-2">
+          {section.title && <div className="mb-1.5 px-1 font-hand text-sm font-bold text-ink-soft">{section.title}</div>}
+          <div className="grid grid-cols-3 gap-2.5">
             {section.items.map((c) => {
               const selected = c.id === value;
               return (
@@ -46,12 +46,26 @@ export default function CategoryPicker({
                   type="button"
                   onClick={() => onChange(c.id)}
                   aria-pressed={selected}
-                  className={`flex min-h-16 flex-col items-center justify-center rounded-xl border-2 px-1 py-2 text-xs font-medium ${
-                    selected ? "border-accent bg-accent/10" : "border-transparent bg-card"
+                  // Inked tile; the picked one is pressed into its shadow and filled blue.
+                  className={`no-callout ink flex min-h-[4.75rem] flex-col items-center justify-center gap-1 px-1 py-2 text-sm ${
+                    selected ? "translate-x-[2px] translate-y-[2px] text-on-accent" : "text-ink active:translate-x-[2px] active:translate-y-[2px]"
                   }`}
+                  style={
+                    {
+                      "--ink-radius": "16px",
+                      "--ink-width": selected ? "2.5px" : "2px",
+                      "--ink-shadow": selected ? "0px" : "2px",
+                      "--ink-fill": selected ? "var(--blue)" : "var(--card)",
+                    } as React.CSSProperties
+                  }
                 >
-                  <span className="text-2xl">{c.icon}</span>
-                  <span className="line-clamp-1">{c.name}</span>
+                  <span
+                    className="flex h-9 w-9 items-center justify-center rounded-full text-xl"
+                    style={{ backgroundColor: selected ? "var(--card)" : `${c.color}26` }}
+                  >
+                    {c.icon}
+                  </span>
+                  <span className="line-clamp-1 font-hand font-bold">{c.name}</span>
                 </button>
               );
             })}
