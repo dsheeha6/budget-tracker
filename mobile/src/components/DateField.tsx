@@ -6,11 +6,22 @@ import { fonts, usePalette } from '@/lib/theme';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
-/** A date that opens into a month calendar when tapped. Dates are "YYYY-MM-DD". */
-export function DateField({ value, onChange }: { value: string; onChange: (date: string) => void }) {
+type Props = {
+  name: string;
+  value: string; // "YYYY-MM-DD", or '' when empty
+  onChange: (date: string) => void;
+  /** What an empty date says, e.g. "Never". */
+  empty?: string;
+  onClear?: () => void;
+};
+
+/** A date that opens into a month calendar when tapped. */
+export function DateField({ name, value, onChange, empty = 'Pick a date', onClear }: Props) {
   const p = usePalette();
   const [open, setOpen] = useState(false);
-  const [month, setMonth] = useState(value.slice(0, 7));
+  const [month, setMonth] = useState((value || today()).slice(0, 7));
+  const year = value.slice(0, 4);
+  const label = !value ? empty : year === today().slice(0, 4) ? dayLabel(value) : `${dayLabel(value)}, ${year}`;
 
   const blanks = new Date(`${monthStart(month)}T00:00:00Z`).getUTCDay();
   const cells: (string | null)[] = [
@@ -22,7 +33,7 @@ export function DateField({ value, onChange }: { value: string; onChange: (date:
 
   function toggle() {
     Keyboard.dismiss();
-    setMonth(value.slice(0, 7));
+    setMonth((value || today()).slice(0, 7));
     setOpen(!open);
   }
 
@@ -40,14 +51,11 @@ export function DateField({ value, onChange }: { value: string; onChange: (date:
     <View style={[styles.box, { borderColor: p.ink, backgroundColor: p.card }]}>
       <Pressable
         accessibilityRole="button"
-        accessibilityLabel={`Date, ${dayLabel(value)}`}
+        accessibilityLabel={`${name}, ${label}`}
         accessibilityState={{ expanded: open }}
         onPress={toggle}
         style={styles.face}>
-        <Text style={[styles.value, { color: p.ink }]}>
-          {dayLabel(value)}
-          {value.slice(0, 4) !== today().slice(0, 4) && `, ${value.slice(0, 4)}`}
-        </Text>
+        <Text style={[styles.value, { color: p.ink }]}>{label}</Text>
         <Text style={[styles.change, { color: p.blue }]}>{open ? 'Close' : 'Change'}</Text>
       </Pressable>
       {open && (
@@ -95,6 +103,17 @@ export function DateField({ value, onChange }: { value: string; onChange: (date:
               })}
             </View>
           ))}
+          {onClear && value !== '' && (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                onClear();
+                setOpen(false);
+              }}
+              style={styles.clear}>
+              <Text style={[styles.change, { color: p.blue }]}>{empty}</Text>
+            </Pressable>
+          )}
         </View>
       )}
     </View>
@@ -115,5 +134,6 @@ const styles = StyleSheet.create({
   weekday: { flex: 1, textAlign: 'center', fontFamily: fonts.bodyMedium, fontSize: 12, paddingVertical: 4 },
   cell: { flex: 1, height: 44, alignItems: 'center', justifyContent: 'center' },
   day: { width: 38, height: 38, borderRadius: 19, borderWidth: 2, alignItems: 'center', justifyContent: 'center' },
+  clear: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
   number: { fontFamily: fonts.bodyMedium, fontSize: 15 },
 });

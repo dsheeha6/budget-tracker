@@ -98,6 +98,7 @@ function Month({ month, data, categoryId, onCategory }: MonthProps) {
               title={r.merchant || 'Bill'}
               detail={`Comes out ${dayLabel(date)}`}
               amount={Number(r.amount)}
+              onPress={() => router.push({ pathname: '/bill', params: { id: r.id } })}
             />
           ))}
         </ListCard>

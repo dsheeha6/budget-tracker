@@ -16,10 +16,12 @@ type Props<T> = {
   onMonth: (month: string) => void;
   result: MonthData<T>;
   children: (data: T) => ReactNode;
+  /** The floating "+ Purchase" button. */
+  addPurchase?: boolean;
 };
 
 /** A tab that shows one month at a time: header, month arrows, then the month's cards. */
-export function MonthScreen<T>({ header, month, onMonth, result, children }: Props<T>) {
+export function MonthScreen<T>({ header, month, onMonth, result, children, addPurchase = true }: Props<T>) {
   const p = usePalette();
   const router = useRouter();
   const { data, failed, reload } = result;
@@ -44,12 +46,14 @@ export function MonthScreen<T>({ header, month, onMonth, result, children }: Pro
           {failed && <LoadError stale={data !== undefined} onRetry={reload} />}
           {data !== undefined ? children(data) : !failed && <Loading />}
         </ScrollView>
-        <View style={styles.add}>
-          <InkButton
-            label="+ Purchase"
-            onPress={() => router.push({ pathname: '/purchase', params: { month } })}
-          />
-        </View>
+        {addPurchase && (
+          <View style={styles.add}>
+            <InkButton
+              label="+ Purchase"
+              onPress={() => router.push({ pathname: '/purchase', params: { month } })}
+            />
+          </View>
+        )}
       </SafeAreaView>
     </Paper>
   );

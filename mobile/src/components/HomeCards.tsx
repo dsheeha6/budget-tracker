@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { BudgetBar, StatusText } from '@/components/Budget';
+import { CategoryIcon } from '@/components/CategoryIcon';
 import { InkBar, InkBox } from '@/components/ink';
 import { Penny } from '@/components/Penny';
 import type { BillsSummary, CategorySummary, MonthSummary, Section, Status } from '@/lib/budget';
@@ -280,26 +281,6 @@ function InsideRow({ category: c, past, isSub = false }: { category: CategorySum
   );
 }
 
-// A category's icon, with a small badge when it has subs: the sub's emoji when
-// there's one, or how many there are.
-function CategoryIcon({ icon, color, subs }: { icon: string; color?: string; subs: CategorySummary[] }) {
-  const p = usePalette();
-  return (
-    <View style={[styles.icon, { backgroundColor: color ? `${color}26` : p.line }]}>
-      <Text maxFontSizeMultiplier={1} style={styles.iconMark}>
-        {icon}
-      </Text>
-      {subs.length > 0 && (
-        <View style={[styles.badge, { backgroundColor: p.card, borderColor: p.ink }]}>
-          <Text maxFontSizeMultiplier={1} style={[styles.badgeMark, { color: p.ink }]}>
-            {subs.length === 1 ? subs[0].icon : subs.length}
-          </Text>
-        </View>
-      )}
-    </View>
-  );
-}
-
 /** "$142.10 / $400" */
 function Amount({ spent, budget, after = '' }: { spent: number; budget: number; after?: string }) {
   const p = usePalette();
@@ -326,21 +307,6 @@ const styles = StyleSheet.create({
   title: { flexDirection: 'row', alignItems: 'center', gap: 9, flexShrink: 1 },
   chevron: { fontFamily: fonts.body, fontSize: 20, lineHeight: 24 },
   inside: { borderTopWidth: 1, paddingVertical: 12, paddingRight: 13, gap: 7, marginHorizontal: 3 },
-  icon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center' },
-  iconMark: { fontSize: 18, lineHeight: 24 },
-  badge: {
-    position: 'absolute',
-    right: -4,
-    bottom: -4,
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    borderWidth: 1.5,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 2,
-  },
-  badgeMark: { fontFamily: fonts.bodyBold, fontSize: 10, lineHeight: 13 },
   stamp: {
     borderWidth: 2.5,
     borderRadius: 12,
