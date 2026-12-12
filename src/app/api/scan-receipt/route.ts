@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { NextResponse, type NextRequest } from "next/server";
 import { today } from "@/lib/dates";
 import { readReceipt, ReceiptReadError, type ReceiptData } from "@/lib/receiptReader";
-import { createClient } from "@/lib/supabase/server";
+import { apiUser } from "@/lib/supabase/server";
 
 // Pro-only: photo in, receipt data out. The photo is stored in Supabase
 // Storage and a `receipts` row is created; nothing is spent until the user
@@ -19,9 +19,7 @@ function fail(message: string, status: number) {
 }
 
 export async function POST(request: NextRequest) {
-  const supabase = await createClient();
-  const { data: auth } = await supabase.auth.getClaims();
-  const userId = auth?.claims?.sub;
+  const { supabase, userId } = await apiUser(request);
   if (!userId) return fail("Please sign in again.", 401);
 
   const { data: profile } = await supabase.from("profiles").select("is_pro").single();

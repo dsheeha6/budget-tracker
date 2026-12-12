@@ -29,7 +29,9 @@ export async function proxy(request: NextRequest) {
   const { data } = await supabase.auth.getClaims();
   const signedIn = Boolean(data?.claims?.sub);
   const path = request.nextUrl.pathname;
-  const isPublic = path.startsWith("/login") || path.startsWith("/auth");
+  // API routes check the sign-in themselves: the phone app has no cookies, and
+  // needs an error it can read rather than the login page.
+  const isPublic = path.startsWith("/login") || path.startsWith("/auth") || path.startsWith("/api/");
 
   if (!signedIn && !isPublic) {
     return NextResponse.redirect(new URL("/login", request.url));

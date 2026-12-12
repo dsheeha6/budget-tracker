@@ -1,4 +1,5 @@
 import { createServerClient } from "@supabase/ssr";
+import { createClient as createTokenClient } from "@supabase/supabase-js";
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
@@ -28,6 +29,20 @@ export async function createClient() {
       },
     },
   );
+}
+
+// For API routes both apps call. The phone app sends its sign-in as a Bearer
+// token; the web app uses its cookies. The user id is null when signed out.
+export async function apiUser(request: Request) {
+  const token = request.headers.get("authorization")?.match(/^Bearer (.+)$/i)?.[1];
+  const supabase = token
+    ? createTokenClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+        global: { headers: { Authorization: `Bearer ${token}` } },
+        auth: { persistSession: false, autoRefreshToken: false },
+      })
+    : await createClient();
+  const { data } = await supabase.auth.getClaims(token);
+  return { supabase, userId: data?.claims?.sub ?? null };
 }
 
 // Returns the Supabase client and the signed-in user id, or sends the
