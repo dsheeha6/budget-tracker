@@ -34,7 +34,7 @@ export function PlanCard({ monthName, categories, bills, income }: Props) {
       line = `${money(unplanned)} of your paycheck is still free`;
     }
   } else if (total > 0) {
-    line = 'add your paycheck on the web app and I’ll check it fits';
+    line = 'add your paycheck in Settings and I’ll check it fits';
     lineColor = p.inkSoft;
   }
 

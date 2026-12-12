@@ -6,6 +6,7 @@ import {
   Pressable,
   ScrollView,
   StyleSheet,
+  Switch,
   Text,
   TextInput,
   View,
@@ -243,18 +244,35 @@ export function IconNameFields({ icon, onIcon, name, onName, placeholder, autoFo
   );
 }
 
+/** An on/off switch in Penny's colors. */
+export function Toggle({ label, value, onChange }: { label: string; value: boolean; onChange: (on: boolean) => void }) {
+  const p = usePalette();
+  return (
+    <Switch
+      value={value}
+      onValueChange={onChange}
+      accessibilityLabel={label}
+      trackColor={{ true: p.blue, false: p.line }}
+      thumbColor={p.isDark ? p.ink : p.card}
+      ios_backgroundColor={p.line}
+    />
+  );
+}
+
 type SelectProps = {
   label: string;
   value: string;
   options: { value: string; label: string }[];
   onChange: (value: string) => void;
+  /** Shown while nothing is picked. */
+  placeholder?: string;
 };
 
 /** A menu that opens in place. */
-export function SelectField({ label, value, options, onChange }: SelectProps) {
+export function SelectField({ label, value, options, onChange, placeholder = '' }: SelectProps) {
   const p = usePalette();
   const [open, setOpen] = useState(false);
-  const current = options.find((o) => o.value === value)?.label ?? '';
+  const current = options.find((o) => o.value === value)?.label ?? placeholder;
   return (
     <Field label={label}>
       <View style={[styles.select, { borderColor: p.ink, backgroundColor: p.card }]}>

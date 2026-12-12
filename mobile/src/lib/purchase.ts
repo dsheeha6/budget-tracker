@@ -9,6 +9,7 @@ export type PurchaseOptions = {
   groups: CategoryGroup[];
   /** This month's spent/budget per category, so Penny can check in before a purchase goes over. */
   totals: MonthTotals;
+  isPro: boolean;
 };
 
 export type ExistingPurchase = {
@@ -22,7 +23,7 @@ export type PurchaseFields = Pick<Transaction, 'amount' | 'category_id' | 'date'
 /** Categories to pick from. `keepId` stays in the list even if it's archived. */
 export async function getPurchaseOptions(keepId?: string): Promise<PurchaseOptions> {
   const month = currentMonth();
-  const [catRes, groupRes, budgetRes, spendRes] = await Promise.all([
+  const [catRes, groupRes, budgetRes, spendRes, profileRes] = await Promise.all([
     supabase.from('categories').select('*').eq('kind', 'budget').order('sort_order').order('name'),
     supabase.from('category_groups').select('*').order('sort_order').order('name'),
     supabase.from('category_budgets').select('category_id, amount').eq('month', monthStart(month)),
@@ -31,6 +32,7 @@ export async function getPurchaseOptions(keepId?: string): Promise<PurchaseOptio
       .select('category_id, amount')
       .gte('date', monthStart(month))
       .lt('date', nextMonthStart(month)),
+    supabase.from('profiles').select('is_pro').single(),
   ]);
   const categories = orThrow<Category[]>(catRes).filter((c) => !c.archived || c.id === keepId);
   const totals: MonthTotals = Object.fromEntries(
@@ -43,7 +45,7 @@ export async function getPurchaseOptions(keepId?: string): Promise<PurchaseOptio
     const total = totals[t.category_id];
     if (total) total.spent = Math.round((total.spent + Number(t.amount)) * 100) / 100;
   }
-  return { categories, groups: orThrow<CategoryGroup[]>(groupRes), totals };
+  return { categories, groups: orThrow<CategoryGroup[]>(groupRes), totals, isPro: orThrow(profileRes).is_pro };
 }
 
 /** A saved purchase, or null if it's gone. */

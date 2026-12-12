@@ -1,6 +1,6 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Keyboard, Linking, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Keyboard, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CategoryPicker } from '@/components/CategoryPicker';
 import { DateField } from '@/components/DateField';
@@ -13,6 +13,7 @@ import {
   FormScreen,
   Input,
   LoadFailed,
+  Toggle,
   useClose,
   useLoad,
 } from '@/components/form';
@@ -21,6 +22,7 @@ import { ConfirmDialog, OverspendAlert, type Overspend } from '@/components/Penn
 import { currentMonth, monthStart, today } from '@/lib/dates';
 import { newId } from '@/lib/id';
 import { parseMoney } from '@/lib/money';
+import { usePrefs } from '@/lib/prefs';
 import {
   addPurchase,
   deletePurchase,
@@ -74,6 +76,7 @@ type FormProps = {
 function Form({ options, existing, defaultDate, onDone }: FormProps) {
   const p = usePalette();
   const router = useRouter();
+  const { warnOver } = usePrefs();
   const old = existing?.transaction;
   const [id] = useState(() => old?.id ?? newId());
   const [amount, setAmount] = useState(old ? Math.abs(Number(old.amount)).toFixed(2) : '');
@@ -99,7 +102,7 @@ function Form({ options, existing, defaultDate, onDone }: FormProps) {
     // New purchases this month get a check-in from Penny before going over.
     const total = options.totals[categoryId];
     const thisMonth = date.startsWith(currentMonth());
-    if (!old && !overspendOk && !refund && thisMonth && total?.budget > 0 && total.spent + value > total.budget) {
+    if (warnOver && !old && !overspendOk && !refund && thisMonth && total?.budget > 0 && total.spent + value > total.budget) {
       const category = options.categories.find((c) => c.id === categoryId)?.name ?? 'This category';
       setOverspend({ category, ...total, amount: value });
       return;
@@ -158,6 +161,20 @@ function Form({ options, existing, defaultDate, onDone }: FormProps) {
           </Pressable>
         )}
 
+        {!old && options?.isPro && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Scan a receipt instead"
+            onPress={() => router.push('/scan')}
+            style={({ pressed }) => pressed && { opacity: 0.7 }}>
+            <InkBox style={styles.scan}>
+              <Text style={{ fontSize: 22 }}>📷</Text>
+              <Text style={[styles.label, { color: p.ink, flex: 1 }]}>Scan a receipt instead</Text>
+              <Text style={[styles.label, { color: p.inkSoft }]}>›</Text>
+            </InkBox>
+          </Pressable>
+        )}
+
         <AmountCard value={amount} onChange={setAmount} autoFocus={!old} />
 
         <View style={{ gap: 8 }}>
@@ -196,14 +213,7 @@ function Form({ options, existing, defaultDate, onDone }: FormProps) {
           </Field>
           <View style={styles.refund}>
             <Text style={[styles.body, { color: p.ink, flex: 1 }]}>This is a refund / return</Text>
-            <Switch
-              value={refund}
-              onValueChange={setRefund}
-              accessibilityLabel="This is a refund or return"
-              trackColor={{ true: p.blue, false: p.line }}
-              thumbColor={p.card}
-              ios_backgroundColor={p.line}
-            />
+            <Toggle label="This is a refund or return" value={refund} onChange={setRefund} />
           </View>
         </InkBox>
 
@@ -248,5 +258,6 @@ const styles = StyleSheet.create({
   label: { fontFamily: fonts.hand, fontSize: 18, paddingHorizontal: 4 },
   body: { fontFamily: fonts.bodyMedium, fontSize: 15, lineHeight: 21 },
   small: { fontFamily: fonts.bodyMedium, fontSize: 13, paddingHorizontal: 4 },
+  scan: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingHorizontal: 14, paddingVertical: 10 },
   refund: { flexDirection: 'row', alignItems: 'center', gap: 12 },
 });

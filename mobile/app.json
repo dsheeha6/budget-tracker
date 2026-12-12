@@ -12,6 +12,14 @@
     "plugins": [
       "expo-router",
       [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Penny uses the camera to read your receipts.",
+          "photosPermission": "Penny reads the receipt photos you pick.",
+          "microphonePermission": false
+        }
+      ],
+      [
         "expo-splash-screen",
         {
           "backgroundColor": "#F3ECDD",

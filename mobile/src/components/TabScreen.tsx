@@ -12,12 +12,14 @@ type Props<T> = {
   header: ReactNode;
   result: MonthData<T>;
   children: (data: T) => ReactNode;
+  /** Shown under the page even when it couldn't load. */
+  footer?: ReactNode;
   /** Pinned to the bottom right, over the page. */
   floating?: ReactNode;
 };
 
 /** A tab's page: pull down to refresh, with Penny while it loads or if it can't. */
-export function TabScreen<T>({ header, result, children, floating }: Props<T>) {
+export function TabScreen<T>({ header, result, children, footer, floating }: Props<T>) {
   const p = usePalette();
   const { data, failed, reload } = result;
   const [pulling, setPulling] = useState(false);
@@ -39,6 +41,7 @@ export function TabScreen<T>({ header, result, children, floating }: Props<T>) {
           {header}
           {failed && <LoadError stale={data !== undefined} onRetry={reload} />}
           {data !== undefined ? children(data) : !failed && <Loading />}
+          {footer}
         </ScrollView>
         {floating && <View style={styles.floating}>{floating}</View>}
       </SafeAreaView>
