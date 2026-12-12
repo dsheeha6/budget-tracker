@@ -1,0 +1,26 @@
+{
+  "expo": {
+    "name": "Penny",
+    "slug": "penny",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "penny",
+    "userInterfaceStyle": "automatic",
+    "ios": { "supportsTablet": false },
+    "web": { "output": "single", "favicon": "./assets/icon.png" },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F3ECDD",
+          "image": "./assets/splash.png",
+          "imageWidth": 160,
+          "dark": { "backgroundColor": "#1B1916", "image": "./assets/splash.png" }
+        }
+      ]
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}

@@ -14,3 +14,9 @@ for (const [path, size] of out) {
   await sharp(svg, { density: 300 }).resize(size, size).png().toFile(path);
   console.log("wrote", path, size);
 }
+
+// The Expo app: a full-size icon, and Penny without the blue square for the splash.
+await sharp(svg, { density: 300 }).resize(1024, 1024).removeAlpha().png().toFile("mobile/assets/icon.png");
+const cutout = Buffer.from(svg.toString().replace(/<rect[^>]*\/>/, ""));
+await sharp(cutout, { density: 300 }).resize(1024, 1024).png().toFile("mobile/assets/splash.png");
+console.log("wrote mobile/assets");
