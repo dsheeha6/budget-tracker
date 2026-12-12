@@ -1,3 +1,4 @@
+import { useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
@@ -7,7 +8,7 @@ import { InkBar, InkBox } from '@/components/ink';
 import { Penny } from '@/components/Penny';
 import type { BillsSummary, CategorySummary, MonthSummary, Section, Status } from '@/lib/budget';
 import { currentMonth, dayLabel, daysLeft } from '@/lib/dates';
-import { goalColor, targetLabel, type GoalProgress } from '@/lib/goals';
+import { goalColor, goalPlan, type GoalProgress } from '@/lib/goals';
 import type { MonthlyIncome } from '@/lib/income';
 import { money, moneyShort } from '@/lib/money';
 import { fonts, usePalette } from '@/lib/theme';
@@ -167,6 +168,7 @@ export function IncomeCard({ income, budget, spent }: { income: MonthlyIncome; b
 /** The first few savings goals at a glance. */
 export function GoalsCard({ goals }: { goals: GoalProgress[] }) {
   const p = usePalette();
+  const router = useRouter();
   if (goals.length === 0) return null;
   const thisMonth = goals.reduce((sum, g) => sum + g.savedThisMonth, 0);
   return (
@@ -176,7 +178,11 @@ export function GoalsCard({ goals }: { goals: GoalProgress[] }) {
         <Text style={[styles.soft, { color: p.inkSoft }]}>{money(thisMonth)} saved this month</Text>
       </View>
       {goals.slice(0, 3).map((g) => (
-        <View key={g.id} style={{ gap: 7 }}>
+        <Pressable
+          key={g.id}
+          accessibilityRole="button"
+          onPress={() => router.push({ pathname: '/goal', params: { id: g.id } })}
+          style={({ pressed }) => ({ gap: 7, opacity: pressed ? 0.6 : 1 })}>
           <View style={styles.row}>
             <Text numberOfLines={1} style={[styles.name, { color: p.ink, flexShrink: 1 }]}>
               {g.icon} {g.name}
@@ -185,26 +191,13 @@ export function GoalsCard({ goals }: { goals: GoalProgress[] }) {
           </View>
           <InkBar pct={g.pct} color={p[goalColor(g.color).fill]} />
           <Text style={[styles.soft, { color: g.overdue ? p.red : p.ink }]}>{goalPlan(g)}</Text>
-        </View>
+        </Pressable>
       ))}
       {goals.length > 3 && (
         <Text style={[styles.small, { color: p.inkSoft, textAlign: 'center' }]}>+{goals.length - 3} more</Text>
       )}
     </InkBox>
   );
-}
-
-/** What a goal takes per month, or what's left. */
-function goalPlan(g: GoalProgress): string {
-  if (g.done) return `${money(g.saved)} saved · all done`;
-  if (g.overdue) return `${money(g.remaining)} to go · was due ${targetLabel(g.target_date!)}`;
-  if (g.perMonth !== null && g.target_date) {
-    const short = g.perMonth - Math.max(0, g.savedThisMonth);
-    return short > 0 && g.savedThisMonth > 0
-      ? `${money(short)} more this month · by ${targetLabel(g.target_date)}`
-      : `${money(g.perMonth)}/mo to hit it by ${targetLabel(g.target_date)}`;
-  }
-  return `${money(g.remaining)} to go`;
 }
 
 /** One category, or a folder / category with subs that opens to show each one. */

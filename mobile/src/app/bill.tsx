@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text } from 'react-native';
 
-import { readSchedule, scheduleDraft, ScheduleFields } from '@/components/BillFields';
+import { NEW_BILL_DATE, readSchedule, scheduleDraft, ScheduleFields } from '@/components/BillFields';
 import {
   AmountCard,
   Field,
@@ -119,7 +119,7 @@ function Form({ bill, groups, onDone }: FormProps) {
           <Pressable accessibilityRole="button" onPress={() => router.push('/folder')} hitSlop={10}>
             <Text style={[styles.link, { color: p.blue }]}>+ New folder</Text>
           </Pressable>
-          <ScheduleFields draft={schedule} onChange={setSchedule} isNew={!bill} />
+          <ScheduleFields draft={schedule} onChange={setSchedule} {...(bill ? { label: 'Next date' } : NEW_BILL_DATE)} />
           <Field label="Note">
             <Input value={note} onChangeText={setNote} placeholder="Optional" accessibilityLabel="Note" />
           </Field>

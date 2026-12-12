@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { Linking, StyleSheet, Text, View } from 'react-native';
 
-import { WEB_APP } from '@/components/ComingSoon';
 import { BillsCard, GoalsCard, IncomeCard, SectionCard, TotalCard } from '@/components/HomeCards';
 import { InkBox, InkButton } from '@/components/ink';
 import { Logo } from '@/components/Logo';
@@ -13,6 +12,8 @@ import { getGoals, type GoalProgress } from '@/lib/goals';
 import { supabase } from '@/lib/supabase';
 import { fonts, usePalette } from '@/lib/theme';
 import { useMonth } from '@/lib/useMonth';
+
+const WEB_APP = 'https://danny-budget.netlify.app';
 
 type HomeData = { summary: MonthSummary; goals: GoalProgress[] };
 

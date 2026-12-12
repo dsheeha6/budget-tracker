@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { currentMonth } from "@/lib/dates";
 import { postDueAutosaves } from "@/lib/autosave";
+import { money } from "@/lib/money";
 import { orThrow } from "@/lib/supabase";
 import type { GoalAutosave, GoalContribution, GoalKind, SavingsGoal } from "@/lib/types";
 
@@ -135,4 +136,17 @@ export function goalColor(hex: string | null | undefined) {
   const key = (hex ?? "").toLowerCase();
   const mapped = LEGACY[key] ?? key;
   return GOAL_COLORS.find((c) => c.hex === mapped) ?? GOAL_COLORS[0];
+}
+
+/** What a goal takes per month, or what's left. */
+export function goalPlan(g: GoalProgress): string {
+  if (g.done) return `${money(g.saved)} saved · all done`;
+  if (g.overdue) return `${money(g.remaining)} to go · was due ${targetLabel(g.target_date!)}`;
+  if (g.perMonth !== null && g.target_date) {
+    const short = g.perMonth - Math.max(0, g.savedThisMonth);
+    return short > 0 && g.savedThisMonth > 0
+      ? `${money(short)} more this month · by ${targetLabel(g.target_date)}`
+      : `${money(g.perMonth)}/mo to hit it by ${targetLabel(g.target_date)}`;
+  }
+  return `${money(g.remaining)} to go`;
 }

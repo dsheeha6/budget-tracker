@@ -55,8 +55,10 @@ export function useLoad<T>(fetch: () => Promise<T>) {
   return { data, failed: failed && data === undefined, reload };
 }
 
+type ScreenProps = { title: string; children: ReactNode; /** Sits at the right of the title. */ action?: ReactNode };
+
 /** Paper, a back arrow and a title. */
-export function FormScreen({ title, children }: { title: string; children: ReactNode }) {
+export function FormScreen({ title, children, action }: ScreenProps) {
   const p = usePalette();
   const close = useClose();
   return (
@@ -69,6 +71,7 @@ export function FormScreen({ title, children }: { title: string; children: React
           <Text accessibilityRole="header" numberOfLines={1} style={[styles.title, { color: p.ink }]}>
             {title}
           </Text>
+          {action && <View style={styles.action}>{action}</View>}
         </View>
         {children}
       </SafeAreaView>
@@ -305,6 +308,7 @@ const styles = StyleSheet.create({
   back: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
   backMark: { fontFamily: fonts.body, fontSize: 34, lineHeight: 40 },
   title: { fontFamily: fonts.hand, fontSize: 26, flexShrink: 1 },
+  action: { marginLeft: 'auto', paddingHorizontal: 12 },
   page: { ...column, padding: 16, gap: 18 },
   center: { flex: 1, alignItems: 'center', paddingTop: 100 },
   card: { padding: 16, gap: 14 },

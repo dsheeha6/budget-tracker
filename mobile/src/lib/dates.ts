@@ -64,3 +64,9 @@ export function dayLabel(date: string): string {
     timeZone: "UTC",
   });
 }
+
+/** dayLabel, plus the year when it isn't this one. */
+export function dateLabel(date: string): string {
+  const year = date.slice(0, 4);
+  return year === today().slice(0, 4) ? dayLabel(date) : `${dayLabel(date)}, ${year}`;
+}

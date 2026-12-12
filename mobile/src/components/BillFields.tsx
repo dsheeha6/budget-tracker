@@ -31,18 +31,29 @@ export function readSchedule(draft: ScheduleDraft): Schedule | string {
   return { next_date: draft.next, every, unit: preset ? preset.unit : draft.unit, end_date: draft.end || null };
 }
 
-type Props = { draft: ScheduleDraft; onChange: (draft: ScheduleDraft) => void; isNew: boolean };
+type Props = {
+  draft: ScheduleDraft;
+  onChange: (draft: ScheduleDraft) => void;
+  label: string;
+  hint?: string;
+  /** Offer an end date. */
+  ends?: boolean;
+};
+
+/** Goes with a new bill's first date. */
+export const NEW_BILL_DATE = {
+  label: 'Next payment date',
+  hint: 'The next one that hasn’t happened yet. A past date adds every payment since then.',
+};
 
 /** Next date, how often, and an optional end. */
-export function ScheduleFields({ draft, onChange, isNew }: Props) {
+export function ScheduleFields({ draft, onChange, label, hint, ends = true }: Props) {
   const p = usePalette();
   const set = (change: Partial<ScheduleDraft>) => onChange({ ...draft, ...change });
   return (
     <>
-      <Field
-        label={isNew ? 'Next payment date' : 'Next date'}
-        hint={isNew ? 'The next one that hasn’t happened yet. A past date adds every payment since then.' : undefined}>
-        <DateField name="Next date" value={draft.next} onChange={(next) => set({ next })} />
+      <Field label={label} hint={hint}>
+        <DateField name={label} value={draft.next} onChange={(next) => set({ next })} />
       </Field>
       <SelectField
         label="Repeats"
@@ -78,15 +89,17 @@ export function ScheduleFields({ draft, onChange, isNew }: Props) {
           />
         </>
       )}
-      <Field label="Ends">
-        <DateField
-          name="Ends"
-          value={draft.end}
-          onChange={(end) => set({ end })}
-          empty="Never"
-          onClear={() => set({ end: '' })}
-        />
-      </Field>
+      {ends && (
+        <Field label="Ends">
+          <DateField
+            name="Ends"
+            value={draft.end}
+            onChange={(end) => set({ end })}
+            empty="Never"
+            onClear={() => set({ end: '' })}
+          />
+        </Field>
+      )}
     </>
   );
 }

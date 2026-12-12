@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { addMonths, dayLabel, daysInMonth, monthLabel, monthStart, today } from '@/lib/dates';
+import { addMonths, dateLabel, dayLabel, daysInMonth, monthLabel, monthStart, today } from '@/lib/dates';
 import { fonts, usePalette } from '@/lib/theme';
 
 const WEEKDAYS = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
@@ -13,15 +13,16 @@ type Props = {
   /** What an empty date says, e.g. "Never". */
   empty?: string;
   onClear?: () => void;
+  /** Add arrows that jump a whole year, for dates far off. */
+  years?: boolean;
 };
 
 /** A date that opens into a month calendar when tapped. */
-export function DateField({ name, value, onChange, empty = 'Pick a date', onClear }: Props) {
+export function DateField({ name, value, onChange, empty = 'Pick a date', onClear, years = false }: Props) {
   const p = usePalette();
   const [open, setOpen] = useState(false);
   const [month, setMonth] = useState((value || today()).slice(0, 7));
-  const year = value.slice(0, 4);
-  const label = !value ? empty : year === today().slice(0, 4) ? dayLabel(value) : `${dayLabel(value)}, ${year}`;
+  const label = value ? dateLabel(value) : empty;
 
   const blanks = new Date(`${monthStart(month)}T00:00:00Z`).getUTCDay();
   const cells: (string | null)[] = [
@@ -61,9 +62,11 @@ export function DateField({ name, value, onChange, empty = 'Pick a date', onClea
       {open && (
         <View style={[styles.calendar, { borderColor: p.line }]}>
           <View style={styles.switcher}>
+            {years && arrow('Previous year', -12, '«')}
             {arrow('Previous month', -1, '‹')}
             <Text style={[styles.month, { color: p.ink }]}>{monthLabel(month)}</Text>
             {arrow('Next month', 1, '›')}
+            {years && arrow('Next year', 12, '»')}
           </View>
           <View style={styles.week}>
             {WEEKDAYS.map((d, i) => (

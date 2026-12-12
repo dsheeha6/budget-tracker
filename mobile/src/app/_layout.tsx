@@ -52,6 +52,8 @@ function Screens() {
           <Stack.Screen name="category" />
           <Stack.Screen name="folder" />
           <Stack.Screen name="bill" />
+          <Stack.Screen name="goal" />
+          <Stack.Screen name="goal-form" />
         </Stack.Protected>
         <Stack.Protected guard={!session}>
           <Stack.Screen name="welcome" />

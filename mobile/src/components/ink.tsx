@@ -87,7 +87,7 @@ export function InkBox({ children, style, fill, radius = 20, strokeWidth = 2.5, 
 type InkButtonProps = {
   label: string;
   onPress: () => void;
-  kind?: 'primary' | 'secondary' | 'danger' | 'bills';
+  kind?: 'primary' | 'secondary' | 'danger' | 'bills' | 'savings';
   disabled?: boolean;
   busy?: boolean;
 };
@@ -95,8 +95,8 @@ type InkButtonProps = {
 /** Inked button that presses down into its shadow. */
 export function InkButton({ label, onPress, kind = 'primary', disabled = false, busy = false }: InkButtonProps) {
   const p = usePalette();
-  const color = { primary: p.onAccent, secondary: p.ink, danger: p.red, bills: p.onAccent }[kind];
-  const fill = { primary: p.blue, secondary: p.card, danger: p.redTint, bills: p.green }[kind];
+  const color = { primary: p.onAccent, secondary: p.ink, danger: p.red, bills: p.onAccent, savings: '#2A2521' }[kind];
+  const fill = { primary: p.blue, secondary: p.card, danger: p.redTint, bills: p.green, savings: p.yellow }[kind];
   const off = disabled || busy;
   return (
     <Pressable

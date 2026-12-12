@@ -2,7 +2,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { useState } from 'react';
 import { Keyboard, Pressable, StyleSheet, Text, View } from 'react-native';
 
-import { readSchedule, scheduleDraft, ScheduleFields } from '@/components/BillFields';
+import { NEW_BILL_DATE, readSchedule, scheduleDraft, ScheduleFields } from '@/components/BillFields';
 import {
   AmountCard,
   Field,
@@ -281,7 +281,7 @@ function MoveToBillsCard({ category, busy, onError, onMove }: MoveProps) {
       {open && (
         <>
           <AmountCard label="Each payment" value={amount} onChange={setAmount} />
-          <ScheduleFields draft={schedule} onChange={setSchedule} isNew />
+          <ScheduleFields draft={schedule} onChange={setSchedule} {...NEW_BILL_DATE} />
           <Text style={[styles.body, { color: p.inkSoft }]}>
             This category is removed from your budgets so it isn’t counted twice (archived if it has past purchases).
           </Text>
