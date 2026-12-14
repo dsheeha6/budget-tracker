@@ -5,8 +5,10 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Toggle } from '@/components/form';
 import { InkBox, InkButton } from '@/components/ink';
+import { ConfirmDialog } from '@/components/PennyDialogs';
 import { PennyTip } from '@/components/PennyTip';
 import { TabScreen } from '@/components/TabScreen';
+import { deleteAccount } from '@/lib/account';
 import { useAuth } from '@/lib/auth';
 import { replayTour } from '@/lib/firstRun';
 import { monthlyIncome, PAY_FREQUENCIES } from '@/lib/income';
@@ -199,13 +201,26 @@ function TourCard() {
 function AccountCard({ isPro }: { isPro: boolean | undefined }) {
   const p = usePalette();
   const { session } = useAuth();
-  const [busy, setBusy] = useState(false);
+  const [busy, setBusy] = useState<'signOut' | 'delete' | null>(null);
+  const [asking, setAsking] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   async function signOut() {
-    setBusy(true);
+    setBusy('signOut');
+    setError(null);
     // "local" leaves the web app signed in.
     await supabase.auth.signOut({ scope: 'local' });
-    setBusy(false);
+    setBusy(null);
+  }
+
+  async function remove() {
+    setAsking(false);
+    if (!session || busy) return;
+    setBusy('delete');
+    setError(null);
+    const problem = await deleteAccount(session.user.id);
+    setBusy(null);
+    setError(problem);
   }
 
   return (
@@ -217,7 +232,30 @@ function AccountCard({ isPro }: { isPro: boolean | undefined }) {
           <Text style={[styles.small, { color: p.inkSoft }]}>{isPro ? 'Pro plan ✨' : 'Free plan'}</Text>
         )}
       </View>
-      <InkButton label="Sign out" kind="secondary" onPress={signOut} busy={busy} />
+      <InkButton label="Sign out" kind="secondary" onPress={signOut} busy={busy === 'signOut'} disabled={busy !== null} />
+      {error && (
+        <Text accessibilityLiveRegion="polite" style={[styles.small, { color: p.red }]}>
+          {error}
+        </Text>
+      )}
+      <Pressable
+        accessibilityRole="button"
+        accessibilityState={{ disabled: busy !== null, busy: busy === 'delete' }}
+        disabled={busy !== null}
+        onPress={() => setAsking(true)}
+        style={styles.delete}>
+        <Text style={[styles.deleteLabel, { color: p.red }]}>
+          {busy === 'delete' ? 'Deleting your account…' : 'Delete my account'}
+        </Text>
+      </Pressable>
+      {asking && (
+        <ConfirmDialog
+          message={`This deletes the Penny account for ${session?.user.email} and everything in it, on the web too: budgets, purchases, bills, goals and receipt photos. It can’t be undone.`}
+          confirmLabel="Delete it all"
+          onConfirm={remove}
+          onCancel={() => setAsking(false)}
+        />
+      )}
     </InkBox>
   );
 }
@@ -232,4 +270,6 @@ const styles = StyleSheet.create({
   chevron: { fontFamily: fonts.body, fontSize: 28, lineHeight: 34 },
   theme: { alignItems: 'center', gap: 4, paddingVertical: 12, paddingHorizontal: 4 },
   themeLabel: { fontSize: 13 },
+  delete: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
+  deleteLabel: { fontFamily: fonts.bodyBold, fontSize: 15 },
 });
