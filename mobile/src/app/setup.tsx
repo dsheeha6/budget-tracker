@@ -33,6 +33,7 @@ export default function Setup() {
   const [boughtIn, setBoughtIn] = useState('');
   const [ids] = useState(() => newSetupIds(STARTERS));
   const [busy, setBusy] = useState(false);
+  const [done, setDone] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const step = STEPS[index];
@@ -61,11 +62,14 @@ export default function Setup() {
     return () => sub.remove();
   }, [index, busy]);
 
-  const goHome = () => router.dismissTo('/');
+  // Waits for the tabs, which a new account doesn't have until it's done here.
+  useEffect(() => {
+    if (done) router.dismissTo('/');
+  }, [done, router]);
 
   function skip() {
     skipSetup(userId);
-    goHome();
+    setDone(true);
   }
 
   async function finish(withPurchase: boolean) {
@@ -88,7 +92,7 @@ export default function Setup() {
     );
     setBusy(false);
     if (problem) setError(problem);
-    else goHome();
+    else setDone(true);
   }
 
   if (!step) {

@@ -51,10 +51,11 @@ function Screens() {
     <>
       <StatusBar style="auto" />
       <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: p.paper } }}>
-        {/* The tabs send you to Welcome when you're signed out. */}
+        {/* Always there, so the router has somewhere to land: the tabs send you to
+            Welcome when you're signed out, and to setup when you're new. */}
         <Stack.Screen name="(tabs)" />
         <Stack.Protected guard={!!session}>
-          <Stack.Screen name="setup" />
+          <Stack.Screen name="setup" options={{ animation: 'fade' }} />
           <Stack.Screen name="purchase" />
           <Stack.Screen name="scan" />
           <Stack.Screen name="category" />

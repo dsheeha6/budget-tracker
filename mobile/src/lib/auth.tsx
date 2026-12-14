@@ -1,9 +1,13 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useContext, useEffect, useState, type ReactNode } from 'react';
 
+import { loadFirstRun } from './firstRun';
 import { supabase } from './supabase';
 
 type Auth = { session: Session | null; loading: boolean };
+
+/** How long signing in waits to learn whether you're new before opening Home anyway. */
+const CHECK_MS = 5000;
 
 const AuthContext = createContext<Auth>({ session: null, loading: true });
 
@@ -11,9 +15,29 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [auth, setAuth] = useState<Auth>({ session: null, loading: true });
 
   useEffect(() => {
+    let signedIn = false;
+    let latest = 0;
     // Fires right away with the saved session (or none), then on every change.
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => setAuth({ session, loading: false }));
-    return () => data.subscription.unsubscribe();
+    const { data } = supabase.auth.onAuthStateChange((event, session) => {
+      const id = ++latest;
+      const open = () => {
+        if (id !== latest) return; // something newer happened while checking
+        signedIn = !!session;
+        setAuth({ session, loading: false });
+      };
+      if (event !== 'SIGNED_IN' || !session || signedIn) return open();
+      // Just signed in: find out whether this account is new before leaving the
+      // code screen, so a new one goes straight to setup without a flash of Home.
+      // Supabase needs this callback to finish before it's asked for anything.
+      setTimeout(() => {
+        const timeout = new Promise<void>((resolve) => setTimeout(resolve, CHECK_MS));
+        Promise.race([loadFirstRun(session.user.id), timeout]).then(open, open);
+      }, 0);
+    });
+    return () => {
+      latest++;
+      data.subscription.unsubscribe();
+    };
   }, []);
 
   return <AuthContext.Provider value={auth}>{children}</AuthContext.Provider>;
