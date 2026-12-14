@@ -5,6 +5,9 @@ import { AppState } from 'react-native';
 import { postDueRecurring } from './recurring';
 import { supabase } from './supabase';
 
+/** After this long, show "couldn't load" with a retry. A slow answer still counts if it arrives later. */
+const SLOW_MS = 15_000;
+
 export type MonthData<T> = { data: T | undefined; failed: boolean; reload: () => Promise<void> };
 
 /**
@@ -20,6 +23,9 @@ export function useMonth<T>(month: string, fetchMonth: (month: string) => Promis
 
   const reload = useCallback(async () => {
     const id = ++latest.current;
+    const slow = setTimeout(() => {
+      if (id === latest.current) setFailed(true);
+    }, SLOW_MS);
     try {
       // Post any repeating purchases that came due before adding things up.
       await postDueRecurring(supabase);
@@ -29,6 +35,8 @@ export function useMonth<T>(month: string, fetchMonth: (month: string) => Promis
       setFailed(false);
     } catch {
       if (id === latest.current) setFailed(true);
+    } finally {
+      clearTimeout(slow);
     }
   }, [month, fetchMonth]);
 
