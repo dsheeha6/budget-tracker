@@ -5,8 +5,10 @@ import Svg, { Path } from 'react-native-svg';
 
 import { Toggle } from '@/components/form';
 import { InkBox, InkButton } from '@/components/ink';
+import { PennyTip } from '@/components/PennyTip';
 import { TabScreen } from '@/components/TabScreen';
 import { useAuth } from '@/lib/auth';
+import { replayTour } from '@/lib/firstRun';
 import { monthlyIncome, PAY_FREQUENCIES } from '@/lib/income';
 import { money } from '@/lib/money';
 import { setPrefs, usePrefs, type ThemeChoice } from '@/lib/prefs';
@@ -21,15 +23,21 @@ export default function Settings() {
   return (
     <TabScreen
       header={
-        <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>
-          Settings
-        </Text>
+        <>
+          <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>
+            Settings
+          </Text>
+          <PennyTip id="settings" title="The control room">
+            Your paycheck, light or dark mode, and my over-budget alerts live here. Muting me is allowed. Rude, but allowed.
+          </PennyTip>
+        </>
       }
       result={result}
       footer={
         <>
           <AppearanceCard />
           <WarnCard />
+          <TourCard />
           <AccountCard isPro={result.data?.is_pro} />
         </>
       }>
@@ -151,6 +159,39 @@ function WarnCard() {
         <Text style={[styles.small, { color: p.inkSoft }]}>Penny checks in when a purchase would bust a category.</Text>
       </View>
       <Toggle label="Warn me before I go over" value={warnOver} onChange={(on) => setPrefs({ warnOver: on })} />
+    </InkBox>
+  );
+}
+
+function TourCard() {
+  const p = usePalette();
+  const router = useRouter();
+  const { session } = useAuth();
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function replay() {
+    if (!session) return;
+    setBusy(true);
+    setError(null);
+    const problem = await replayTour(session.user.id);
+    setBusy(false);
+    if (problem) setError(problem);
+    else router.navigate('/');
+  }
+
+  return (
+    <InkBox style={styles.card}>
+      <View style={{ gap: 2 }}>
+        <Text style={[styles.heading, { color: p.ink }]}>Penny’s tour</Text>
+        <Text style={[styles.small, { color: p.inkSoft }]}>See the tour of Home and the tips on each tab again.</Text>
+      </View>
+      {error && (
+        <Text accessibilityLiveRegion="polite" style={[styles.small, { color: p.red }]}>
+          {error}
+        </Text>
+      )}
+      <InkButton label="Replay the tour" kind="secondary" onPress={replay} busy={busy} />
     </InkBox>
   );
 }

@@ -4,6 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { GoalCard } from '@/components/GoalCard';
 import { InkBox, InkButton } from '@/components/ink';
 import { Penny } from '@/components/Penny';
+import { PennyTip } from '@/components/PennyTip';
 import { TabScreen } from '@/components/TabScreen';
 import { getGoals, type GoalProgress } from '@/lib/goals';
 import { money, moneyShort } from '@/lib/money';
@@ -20,12 +21,17 @@ export default function Goals() {
   return (
     <TabScreen
       header={
-        <View style={styles.header}>
-          <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>
-            Goals
-          </Text>
-          <InkButton label="+ Goal" kind="savings" onPress={() => router.push('/goal-form')} />
-        </View>
+        <>
+          <View style={styles.header}>
+            <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>
+              Goals
+            </Text>
+            <InkButton label="+ Goal" kind="savings" onPress={() => router.push('/goal-form')} />
+          </View>
+          <PennyTip id="goals" title="Saving up?">
+            Make a goal for anything: a trip, a car, a rainy day. Add money as you go and I’ll drop the coins in the bank.
+          </PennyTip>
+        </>
       }
       result={result}>
       {(goals) => <List goals={goals} />}

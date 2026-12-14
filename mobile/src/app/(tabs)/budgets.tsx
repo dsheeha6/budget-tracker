@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { InkBox, InkButton } from '@/components/ink';
 import { MonthScreen } from '@/components/MonthScreen';
+import { PennyTip } from '@/components/PennyTip';
 import { PlanCard } from '@/components/PlanCard';
 import { currentMonth, dayLabel, monthLabel } from '@/lib/dates';
 import { money, moneyShort } from '@/lib/money';
@@ -24,9 +25,14 @@ export default function Budgets() {
   return (
     <MonthScreen
       header={
-        <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>
-          Budgets
-        </Text>
+        <>
+          <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>
+            Budgets
+          </Text>
+          <PennyTip id="budgets" title="This is your plan">
+            Change any amount, add categories or folders, and put repeating bills under Bills so they stop surprising you.
+          </PennyTip>
+        </>
       }
       month={month}
       onMonth={setMonth}

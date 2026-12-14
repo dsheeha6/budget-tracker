@@ -54,6 +54,7 @@ function Screens() {
         {/* The tabs send you to Welcome when you're signed out. */}
         <Stack.Screen name="(tabs)" />
         <Stack.Protected guard={!!session}>
+          <Stack.Screen name="setup" />
           <Stack.Screen name="purchase" />
           <Stack.Screen name="scan" />
           <Stack.Screen name="category" />

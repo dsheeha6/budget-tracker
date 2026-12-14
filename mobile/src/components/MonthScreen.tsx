@@ -1,10 +1,11 @@
 import { useRouter } from 'expo-router';
-import type { ReactNode } from 'react';
+import type { ReactNode, RefObject } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { InkButton } from '@/components/ink';
 import { TabScreen } from '@/components/TabScreen';
 import { addMonths, currentMonth, monthLabel } from '@/lib/dates';
+import type { ScrollRef, ViewRef } from '@/lib/refs';
 import { fonts, usePalette } from '@/lib/theme';
 import type { MonthData } from '@/lib/useMonth';
 
@@ -16,10 +17,21 @@ type Props<T> = {
   children: (data: T) => ReactNode;
   /** The floating "+ Purchase" button. */
   addPurchase?: boolean;
+  scrollRef?: RefObject<ScrollRef>;
+  addRef?: RefObject<ViewRef>;
 };
 
 /** A tab that shows one month at a time: header, month arrows, then the month's cards. */
-export function MonthScreen<T>({ header, month, onMonth, result, children, addPurchase = true }: Props<T>) {
+export function MonthScreen<T>({
+  header,
+  month,
+  onMonth,
+  result,
+  children,
+  addPurchase = true,
+  scrollRef,
+  addRef,
+}: Props<T>) {
   const router = useRouter();
   return (
     <TabScreen
@@ -30,6 +42,8 @@ export function MonthScreen<T>({ header, month, onMonth, result, children, addPu
         </>
       }
       result={result}
+      scrollRef={scrollRef}
+      floatingRef={addRef}
       floating={
         addPurchase && (
           <InkButton label="+ Purchase" onPress={() => router.push({ pathname: '/purchase', params: { month } })} />

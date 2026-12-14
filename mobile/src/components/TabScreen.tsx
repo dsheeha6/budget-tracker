@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react';
+import { useState, type ReactNode, type RefObject } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Bob } from '@/components/Bob';
 import { InkBox, InkButton, Paper } from '@/components/ink';
 import { Penny } from '@/components/Penny';
+import type { ScrollRef, ViewRef } from '@/lib/refs';
 import { fonts, usePalette } from '@/lib/theme';
 import type { MonthData } from '@/lib/useMonth';
 
@@ -16,10 +17,13 @@ type Props<T> = {
   footer?: ReactNode;
   /** Pinned to the bottom right, over the page. */
   floating?: ReactNode;
+  /** For Penny's tour, which scrolls the page and points at the floating button. */
+  scrollRef?: RefObject<ScrollRef>;
+  floatingRef?: RefObject<ViewRef>;
 };
 
 /** A tab's page: pull down to refresh, with Penny while it loads or if it can't. */
-export function TabScreen<T>({ header, result, children, footer, floating }: Props<T>) {
+export function TabScreen<T>({ header, result, children, footer, floating, scrollRef, floatingRef }: Props<T>) {
   const p = usePalette();
   const { data, failed, reload } = result;
   const [pulling, setPulling] = useState(false);
@@ -34,6 +38,7 @@ export function TabScreen<T>({ header, result, children, footer, floating }: Pro
     <Paper>
       <SafeAreaView edges={['top']} style={{ flex: 1 }}>
         <ScrollView
+          ref={scrollRef}
           contentContainerStyle={styles.page}
           refreshControl={
             <RefreshControl refreshing={pulling} onRefresh={pull} tintColor={p.inkSoft} colors={[p.blue]} />
@@ -43,7 +48,11 @@ export function TabScreen<T>({ header, result, children, footer, floating }: Pro
           {data !== undefined ? children(data) : !failed && <Loading />}
           {footer}
         </ScrollView>
-        {floating && <View style={styles.floating}>{floating}</View>}
+        {floating && (
+          <View ref={floatingRef} collapsable={false} style={styles.floating}>
+            {floating}
+          </View>
+        )}
       </SafeAreaView>
     </Paper>
   );

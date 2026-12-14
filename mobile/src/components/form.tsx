@@ -138,7 +138,7 @@ export function FormLoading() {
 
 // Keeps digits and one decimal point with up to two places. Some phones show a
 // comma on the number pad instead of a point, so a lone comma counts as one.
-function cleanAmount(text: string): string {
+export function cleanAmount(text: string): string {
   const plain = text.includes('.') ? text.replace(/,/g, '') : text.replace(',', '.');
   const [whole, ...rest] = plain.replace(/[^\d.]/g, '').split('.');
   return rest.length > 0 ? `${whole}.${rest.join('').slice(0, 2)}` : whole;
