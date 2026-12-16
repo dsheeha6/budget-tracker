@@ -1,4 +1,4 @@
-import { canAfford, type AffordAnswer } from './afford';
+import { canAfford, type AffordAnswer, type BudgetMove } from './afford';
 import { getMonthSummary, type MonthSummary } from './budget';
 import { addMonths, currentMonth, daysLeft, monthStart, today } from './dates';
 import { getGoals, type GoalProgress } from './goals';
@@ -54,6 +54,23 @@ export function answerFor(data: AffordData, price: number, kind: BuyKind, catego
 /** Remembers a pick for next time. Nothing depends on it, so a failed save is let go. */
 export async function saveKind(categoryId: string, kind: BuyKind): Promise<void> {
   await supabase.from('categories').update({ buy_kind: kind }).eq('id', categoryId);
+}
+
+/** Moves the money for this month only. The same id again does nothing, so a retry is safe. */
+export async function moveBudget(id: string, move: BudgetMove): Promise<boolean> {
+  const { error } = await supabase.rpc('move_budget', {
+    move_id: id,
+    to_category: move.to,
+    parts: move.parts.map((part) => ({ id: part.id, amount: part.amount })),
+    today: today(),
+  });
+  return !error;
+}
+
+/** Puts a move back. */
+export async function undoMove(id: string): Promise<boolean> {
+  const { error } = await supabase.rpc('undo_budget_move', { move_id: id });
+  return !error;
 }
 
 export type CheckResult = { allowed: boolean; left: number | null };

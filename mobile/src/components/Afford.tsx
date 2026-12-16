@@ -5,11 +5,11 @@ import { CategoryPicker } from '@/components/CategoryPicker';
 import { AmountCard, Field, FormBody, Input } from '@/components/form';
 import { InkBox, InkButton } from '@/components/ink';
 import { Penny, type PennyMood } from '@/components/Penny';
-import type { AffordAnswer, Verdict } from '@/lib/afford';
+import type { AffordAnswer, BudgetMove, Verdict } from '@/lib/afford';
 import { answerFor, FREE_CHECKS, type AffordData, type CheckResult } from '@/lib/affordData';
 import { addMonths, monthLabel } from '@/lib/dates';
 import { newId } from '@/lib/id';
-import { money, parseMoney } from '@/lib/money';
+import { money, moneyShort, parseMoney } from '@/lib/money';
 import { fonts, usePalette, type Palette } from '@/lib/theme';
 import type { BuyKind } from '@/lib/types';
 
@@ -22,13 +22,16 @@ type Props = {
   onCheck: (id: string) => Promise<CheckResult | null>;
   /** Remembers need or want for this category. */
   onKind: (categoryId: string, kind: BuyKind) => void;
+  /** Moves budget between categories, or puts a move back. False if it couldn't. */
+  onMove: (id: string, move: BudgetMove) => Promise<boolean>;
+  onUndo: (id: string) => Promise<boolean>;
   /** `checked` = Penny already answered for this exact price. */
   onLog: (item: AffordItem, checked: boolean) => void;
   onGoal: (item: AffordItem, goal: NonNullable<AffordAnswer['goal']>) => void;
 };
 
 /** Ask about a price, then see Penny's answer. */
-export function Afford({ data, start, onCheck, onKind, onLog, onGoal }: Props) {
+export function Afford({ data, start, onCheck, onKind, onMove, onUndo, onLog, onGoal }: Props) {
   const p = usePalette();
   const [amount, setAmount] = useState(start.amount);
   const [categoryId, setCategoryId] = useState(start.categoryId);
@@ -80,6 +83,9 @@ export function Afford({ data, start, onCheck, onKind, onLog, onGoal }: Props) {
         answer={answer}
         item={current}
         left={left}
+        month={data.month}
+        onMove={onMove}
+        onUndo={onUndo}
         onLog={() => onLog(current, true)}
         onGoal={() => onGoal(current, answer.goal!)}
         onAgain={() => setAnswer(null)}
@@ -177,19 +183,55 @@ const LOOK: Record<Verdict, { mood: PennyMood; color: keyof Palette; tint: keyof
   save: { mood: 'teaching', color: 'ink', tint: 'yellowTint' },
 };
 
-type AnswerProps = {
+type AnswerProps = Pick<Props, 'onMove' | 'onUndo'> & {
   answer: AffordAnswer;
   item: AffordItem;
   left: number | null;
+  month: string;
   onLog: () => void;
   onGoal: () => void;
   onAgain: () => void;
 };
 
-function Answer({ answer, item, left, onLog, onGoal, onAgain }: AnswerProps) {
+function Answer({ answer, item, left, month, onMove, onUndo, onLog, onGoal, onAgain }: AnswerProps) {
   const p = usePalette();
-  const look = LOOK[answer.verdict];
+  const { move } = answer;
+  const [moved, setMoved] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  // Kept until a move is undone, so trying again after a lost reply can't move it twice.
+  const moveId = useRef('');
+  const look = LOOK[moved ? 'yes' : answer.verdict];
   const fits = answer.verdict === 'yes' || answer.verdict === 'yes-if';
+  const thisMonth = monthLabel(month).split(' ')[0];
+
+  async function change(to: 'moved' | 'back') {
+    if (busy || !move) return;
+    if (to === 'moved' && !moveId.current) moveId.current = newId();
+    setError(null);
+    setBusy(true);
+    const ok = to === 'moved' ? await onMove(moveId.current, move) : await onUndo(moveId.current);
+    setBusy(false);
+    if (!ok) return setError('Penny couldn’t change that. Check your connection and try again.');
+    if (to === 'back') moveId.current = '';
+    setMoved(to === 'moved');
+  }
+
+  const note =
+    moved && move
+      ? `${move.parts.map((d) => `${moneyShort(d.amount)} from ${d.name}`).join(' and ')}, just for ${thisMonth}.`
+      : answer.note;
+  // The category that got the money is the first row; the month's total doesn't change.
+  const rows =
+    moved && move
+      ? [
+          { ...answer.after[0], left: Math.round((answer.after[0].left + move.total) * 100) / 100 },
+          ...move.parts.map((d) => ({ label: d.name, left: d.left })),
+          ...answer.after.slice(1),
+        ]
+      : answer.after;
+  // A category that was already over still is, just by less.
+  const title = !moved ? answer.title : rows[0].left >= 0 ? 'Moved. Now it fits' : 'Moved';
   return (
     <ScrollView contentContainerStyle={styles.page}>
       <View style={styles.peek}>
@@ -202,13 +244,13 @@ function Answer({ answer, item, left, onLog, onGoal, onAgain }: AnswerProps) {
         </Text>
         <View accessibilityLiveRegion="polite" style={{ gap: 6 }}>
           <Text accessibilityRole="header" style={[styles.title, { color: p.ink }]}>
-            {answer.title}
+            {title}
           </Text>
-          <Text style={[styles.note, { color: p[look.color] }]}>{answer.note}</Text>
+          <Text style={[styles.note, { color: p[look.color] }]}>{note}</Text>
         </View>
         <InkBox fill={p[look.tint]} radius={14} strokeWidth={2} shadow={0} style={styles.numbers}>
           <Text style={[styles.small, { color: p.inkSoft }]}>If you buy it now</Text>
-          {answer.after.map((row) => (
+          {rows.map((row) => (
             <View key={row.label} style={styles.row}>
               <Text numberOfLines={1} style={[styles.body, { color: p.ink, flexShrink: 1 }]}>
                 {row.label}
@@ -219,24 +261,44 @@ function Answer({ answer, item, left, onLog, onGoal, onAgain }: AnswerProps) {
             </View>
           ))}
         </InkBox>
-        {answer.extra.map((line) => (
-          <Text key={line} style={[styles.body, { color: p.ink }]}>
-            {line}
+        {!moved &&
+          answer.extra.map((line) => (
+            <Text key={line} style={[styles.body, { color: p.ink }]}>
+              {line}
+            </Text>
+          ))}
+        {error && (
+          <Text accessibilityLiveRegion="polite" style={[styles.body, { fontFamily: fonts.bodyBold, color: p.red }]}>
+            {error}
           </Text>
-        ))}
+        )}
+        {move && !moved && (
+          <InkButton label={`Move ${moneyShort(move.total)} to ${move.toName}`} busy={busy} onPress={() => change('moved')} />
+        )}
         {answer.goal && <InkButton label="Start a goal" kind="savings" onPress={onGoal} />}
-        {fits && <InkButton label="Log it" onPress={onLog} />}
-        <InkButton label="Try another price" kind="secondary" onPress={onAgain} />
-        {!fits && (
-          <Pressable accessibilityRole="button" onPress={onLog} style={styles.anyway}>
-            <Text style={[styles.anywayLabel, { color: p.inkSoft }]}>Log it anyway</Text>
-          </Pressable>
+        {fits && (!move || moved) && <InkButton label="Log it" disabled={busy} onPress={onLog} />}
+        {!moved && <InkButton label="Try another price" kind="secondary" disabled={busy} onPress={onAgain} />}
+        {moved ? (
+          <TextButton label="Put it back" disabled={busy} onPress={() => change('back')} />
+        ) : (
+          (!fits || move) && (
+            <TextButton label={move ? 'Log it without moving' : 'Log it anyway'} disabled={busy} onPress={onLog} />
+          )
         )}
       </InkBox>
       <Text style={[styles.small, { color: p.inkSoft, textAlign: 'center' }]}>
         Based on your budget, not your bank balance.{left !== null ? ` ${checksLeft(left)}` : ''}
       </Text>
     </ScrollView>
+  );
+}
+
+function TextButton({ label, disabled, onPress }: { label: string; disabled: boolean; onPress: () => void }) {
+  const p = usePalette();
+  return (
+    <Pressable accessibilityRole="button" disabled={disabled} onPress={onPress} style={styles.anyway}>
+      <Text style={[styles.anywayLabel, { color: p.inkSoft }]}>{label}</Text>
+    </Pressable>
   );
 }
 

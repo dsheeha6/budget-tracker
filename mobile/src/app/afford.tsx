@@ -3,7 +3,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Afford } from '@/components/Afford';
 import { FormLoading, FormMessage, FormScreen, LoadFailed, useLoad } from '@/components/form';
 import { newId } from '@/lib/id';
-import { getAffordData, saveKind, spendCheck } from '@/lib/affordData';
+import { getAffordData, moveBudget, saveKind, spendCheck, undoMove } from '@/lib/affordData';
 
 type Params = { amount?: string; category?: string; item?: string };
 
@@ -33,6 +33,8 @@ export default function AffordScreen() {
           start={{ amount, categoryId: data.categories.some((c) => c.id === category) ? category : '', item }}
           onCheck={spendCheck}
           onKind={saveKind}
+          onMove={moveBudget}
+          onUndo={undoMove}
           onLog={(it, checked) =>
             // Back to the form underneath, so there's only ever one purchase to add.
             router.dismissTo({

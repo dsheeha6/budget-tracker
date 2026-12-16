@@ -12,6 +12,15 @@ import type { BuyKind } from './types';
 
 export type Verdict = 'yes' | 'yes-if' | 'not-yet' | 'save';
 
+/** Money Penny can move between categories, for this month only. */
+export type BudgetMove = {
+  to: string;
+  toName: string;
+  total: number;
+  /** Where it comes from, and what each would have left. */
+  parts: { id: string; name: string; amount: number; left: number }[];
+};
+
 export type AffordAnswer = {
   verdict: Verdict;
   title: string;
@@ -23,6 +32,8 @@ export type AffordAnswer = {
   extra: string[];
   /** Offered for big things: a goal that gets there. `by` is the last day of a month. */
   goal: { perMonth: number; by: string } | null;
+  /** Offered when other categories can cover the gap. */
+  move: BudgetMove | null;
 };
 
 export type AffordInput = {
@@ -45,7 +56,8 @@ export function monthRoom(s: MonthSummary): number {
   return round(s.totalRemaining - s.bills.due.reduce((sum, d) => sum + Number(d.r.amount), 0));
 }
 
-type Room = { name: string; ids: string[]; budget: number; left: number };
+/** `id` is the category that holds the budget. */
+type Room = { id: string; name: string; ids: string[]; budget: number; left: number };
 
 /**
  * What one category has left. A category with no budget of its own uses its
@@ -54,12 +66,13 @@ type Room = { name: string; ids: string[]; budget: number; left: number };
 function categoryRoom(s: MonthSummary, id: string): Room | null {
   const own = s.categories.find((c) => c.id === id);
   if (!own) return null;
-  if (own.budget > 0) return { name: own.name, ids: [id], budget: own.budget, left: own.remaining };
+  if (own.budget > 0) return { id, name: own.name, ids: [id], budget: own.budget, left: own.remaining };
   const mainId = own.parent_id ?? own.id;
   const family = s.categories.filter((c) => c.id === mainId || c.parent_id === mainId);
   const budget = round(family.reduce((sum, c) => sum + c.budget, 0));
   if (budget <= 0) return null;
   return {
+    id: mainId,
     name: family.find((c) => c.id === mainId)?.name ?? own.name,
     ids: family.map((c) => c.id),
     budget,
@@ -70,14 +83,21 @@ function categoryRoom(s: MonthSummary, id: string): Room | null {
 /**
  * One or two categories that could cover `short`, or null. Penny never takes
  * more than half of what a category has left: emptying Groceries isn't a yes.
+ * Categories last marked as a need are left alone: that money is spoken for.
  */
 function donors(categories: CategorySummary[], skip: string[], short: number) {
   const spare = categories
-    .filter((c) => c.budget > 0 && c.remaining > 0 && !skip.includes(c.id))
-    .map((c) => ({ name: c.name, left: c.remaining, can: Math.floor(c.remaining * 50) / 100 }))
+    .filter((c) => c.budget > 0 && c.remaining > 0 && c.buy_kind !== 'need' && !skip.includes(c.id))
+    // A refund can leave more than the budget itself, and only the budget can move.
+    .map((c) => ({ id: c.id, name: c.name, left: c.remaining, can: Math.min(c.budget, Math.floor(c.remaining * 50) / 100) }))
     .sort((a, b) => b.can - a.can);
   const [first, second] = spare;
-  const take = (c: (typeof spare)[number], amount: number) => ({ name: c.name, amount, left: round(c.left - amount) });
+  const take = (c: (typeof spare)[number], amount: number) => ({
+    id: c.id,
+    name: c.name,
+    amount,
+    left: round(c.left - amount),
+  });
   if (!first) return null;
   if (first.can >= short) return [take(first, short)];
   if (!second || round(first.can + second.can) < short) return null;
@@ -117,7 +137,7 @@ export function canAfford(input: AffordInput): AffordAnswer {
   const goalBy = goalMonth(goal.by.slice(0, 7), month);
 
   const extra: string[] = [];
-  const answer = (verdict: Verdict, title: string, note: string, withGoal = false): AffordAnswer => ({
+  const answer = (verdict: Verdict, title: string, note: string, offer: Partial<Pick<AffordAnswer, 'goal' | 'move'>> = {}): AffordAnswer => ({
     verdict,
     title,
     note,
@@ -126,7 +146,9 @@ export function canAfford(input: AffordInput): AffordAnswer {
       { label: 'Whole month, after bills', left: round(whole - price) },
     ],
     extra,
-    goal: withGoal ? goal : null,
+    goal: null,
+    move: null,
+    ...offer,
   });
 
   if (!room) extra.push(`${name} has no budget, so this only checks the whole month.`);
@@ -180,16 +202,20 @@ export function canAfford(input: AffordInput): AffordAnswer {
   const has = room ? room.left : whole;
   const short = round(price - Math.max(0, has));
 
-  if (room && fitsMonth) {
+  // Moving money doesn't help a month that's already over, but it does keep a
+  // need inside its own budget.
+  if (room && (fitsMonth || kind === 'need')) {
     const from = donors(now.categories, room.ids, short);
     if (from) {
       extra.push(...from.map((d) => `${d.name} would have ${moneyShort(d.left)} left for the month.`));
+      if (!fitsMonth) extra.push(`Heads up: ${monthLine}`);
       if (fitsNext) extra.push(`Or wait ${wait}: it fits ${nextName}’s budget.`);
       savingsNote();
       return answer(
         'yes-if',
         has > 0 ? `Yes, but it’s ${moneyShort(short)} short` : 'Yes, if you move some',
         `only if ${from.map((d) => `${moneyShort(d.amount)} comes out of ${d.name}`).join(' and ')}.`,
+        { move: { to: room.id, toName: name, total: short, parts: from } },
       );
     }
   }
@@ -205,7 +231,7 @@ export function canAfford(input: AffordInput): AffordAnswer {
       'yes-if',
       has > 0 ? `It’s ${moneyShort(short)} short` : 'There’s no room left for it',
       `if you need it, get it. it puts ${room ? name : monthName(month)} ${moneyShort(round(price - has))} over.`,
-      !fitsNext && big,
+      { goal: !fitsNext && big ? goal : null },
     );
   }
 
@@ -218,6 +244,6 @@ export function canAfford(input: AffordInput): AffordAnswer {
     'save',
     'Save up for it',
     `${moneyShort(price)} is a goal. at ${moneyShort(goal.perMonth)} a month, you’d have it by ${goalBy}.`,
-    true,
+    { goal },
   );
 }
