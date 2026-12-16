@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Keyboard, Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { CategoryPicker } from '@/components/CategoryPicker';
@@ -18,6 +18,7 @@ import {
   useLoad,
 } from '@/components/form';
 import { InkBox, InkButton } from '@/components/ink';
+import { Penny } from '@/components/Penny';
 import { ConfirmDialog, OverspendAlert, type Overspend } from '@/components/PennyDialogs';
 import { currentMonth, monthStart, today } from '@/lib/dates';
 import { newId } from '@/lib/id';
@@ -35,11 +36,14 @@ import {
 } from '@/lib/purchase';
 import { fonts, usePalette } from '@/lib/theme';
 
-/** Add a purchase (`?month=` picks the starting month) or edit one (`?id=`). */
+/**
+ * Add a purchase (`?month=` picks the starting month) or edit one (`?id=`).
+ * "Can I afford this?" opens on top of this and hands back the rest with "Log it".
+ */
 export default function Purchase() {
   const router = useRouter();
   const close = useClose();
-  const { id, month } = useLocalSearchParams<{ id?: string; month?: string }>();
+  const { id, month, ...fill } = useLocalSearchParams<{ id?: string; month?: string } & Fill>();
   const { data, failed, reload } = useLoad(
     useCallback(async () => {
       const existing = id ? await getPurchase(id) : undefined; // null = it's gone
@@ -60,35 +64,51 @@ export default function Purchase() {
         <FormLoading />
       ) : (
         // Adding shows right away so you can type while the categories load.
-        <Form options={data?.options} existing={data?.existing} defaultDate={defaultDate} onDone={close} />
+        <Form options={data?.options} existing={data?.existing} fill={fill} defaultDate={defaultDate} onDone={close} />
       )}
     </FormScreen>
   );
 }
 
+/** From "Log it". `asked` is new each time; `checked=1` means Penny answered for this price. */
+type Fill = { amount?: string; category?: string; note?: string; asked?: string; checked?: string };
+
 type FormProps = {
   options: PurchaseOptions | undefined;
   existing: ExistingPurchase | undefined;
+  fill: Fill;
   defaultDate: string;
   onDone: () => void;
 };
 
-function Form({ options, existing, defaultDate, onDone }: FormProps) {
+function Form({ options, existing, fill, defaultDate, onDone }: FormProps) {
   const p = usePalette();
   const router = useRouter();
   const { warnOver } = usePrefs();
   const old = existing?.transaction;
   const [id] = useState(() => old?.id ?? newId());
-  const [amount, setAmount] = useState(old ? Math.abs(Number(old.amount)).toFixed(2) : '');
-  const [categoryId, setCategoryId] = useState(old?.category_id ?? '');
+  const [amount, setAmount] = useState(old ? Math.abs(Number(old.amount)).toFixed(2) : (fill.amount ?? ''));
+  const [categoryId, setCategoryId] = useState(old?.category_id ?? fill.category ?? '');
   const [merchant, setMerchant] = useState(old?.merchant ?? '');
   const [date, setDate] = useState(old?.date ?? defaultDate);
-  const [note, setNote] = useState(old?.note ?? '');
+  const [note, setNote] = useState(old?.note ?? fill.note ?? '');
   const [refund, setRefund] = useState(old ? Number(old.amount) < 0 : false);
   const [busy, setBusy] = useState<'save' | 'delete' | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [overspend, setOverspend] = useState<Overspend | null>(null);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  // Penny already answered for this exact purchase, so she doesn't warn twice.
+  const answered = fill.checked === '1' && amount === fill.amount && categoryId === fill.category;
+
+  // "Log it" comes back to this same form, with what you settled on.
+  useEffect(() => {
+    if (!fill.asked) return;
+    setAmount(fill.amount ?? '');
+    setCategoryId(fill.category ?? '');
+    setNote(fill.note ?? '');
+    setError(null);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- once per answer
+  }, [fill.asked]);
 
   async function save(overspendOk = false) {
     if (busy || !options) return;
@@ -102,7 +122,7 @@ function Form({ options, existing, defaultDate, onDone }: FormProps) {
     // New purchases this month get a check-in from Penny before going over.
     const total = options.totals[categoryId];
     const thisMonth = date.startsWith(currentMonth());
-    if (warnOver && !old && !overspendOk && !refund && thisMonth && total?.budget > 0 && total.spent + value > total.budget) {
+    if (warnOver && !answered && !old && !overspendOk && !refund && thisMonth && total?.budget > 0 && total.spent + value > total.budget) {
       const category = options.categories.find((c) => c.id === categoryId)?.name ?? 'This category';
       setOverspend({ category, ...total, amount: value });
       return;
@@ -120,6 +140,12 @@ function Form({ options, existing, defaultDate, onDone }: FormProps) {
     setBusy(null);
     if (problem) setError(problem);
     else onDone();
+  }
+
+  // Opens on top, so Back returns here with everything still typed in.
+  function askPenny() {
+    Keyboard.dismiss();
+    router.push({ pathname: '/afford', params: { amount, category: categoryId, item: note } });
   }
 
   async function remove() {
@@ -175,7 +201,24 @@ function Form({ options, existing, defaultDate, onDone }: FormProps) {
           </Pressable>
         )}
 
-        <AmountCard value={amount} onChange={setAmount} autoFocus={!old} />
+        {/* Only for this month's budget, and not when Penny just answered. */}
+        {!old && options && !answered && date.startsWith(currentMonth()) && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Can I afford this?"
+            onPress={askPenny}
+            style={({ pressed }) => pressed && { opacity: 0.7 }}>
+            <InkBox style={styles.scan}>
+              <View>
+                <Penny size={28} />
+              </View>
+              <Text style={[styles.label, { color: p.ink, flex: 1 }]}>Can I afford this?</Text>
+              <Text style={[styles.label, { color: p.inkSoft }]}>›</Text>
+            </InkBox>
+          </Pressable>
+        )}
+
+        <AmountCard value={amount} onChange={setAmount} autoFocus={!old && !fill.amount} />
 
         <View style={{ gap: 8 }}>
           <Text style={[styles.label, { color: p.ink }]}>Category</Text>
@@ -235,6 +278,10 @@ function Form({ options, existing, defaultDate, onDone }: FormProps) {
         <OverspendAlert
           info={overspend}
           onCancel={() => setOverspend(null)}
+          onAfford={() => {
+            setOverspend(null);
+            askPenny();
+          }}
           onConfirm={() => {
             setOverspend(null);
             save(true);

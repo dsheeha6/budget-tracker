@@ -40,8 +40,13 @@ export type Category = {
   sort_order: number;
   /** "bills" = the hidden category bill payments are filed under. */
   kind: "budget" | "bills";
+  /** The last need/want pick for it in "Can I afford this?". Null = never asked. */
+  buy_kind: BuyKind | null;
   created_at: string;
 };
+
+/** How a purchase was described to Penny in "Can I afford this?" */
+export type BuyKind = 'need' | 'want';
 
 export type GoalKind = "saving" | "investing" | "debt" | "fund";
 

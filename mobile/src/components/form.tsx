@@ -1,5 +1,5 @@
 import { useFocusEffect, useRouter } from 'expo-router';
-import { useCallback, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   Keyboard,
   KeyboardAvoidingView,
@@ -126,7 +126,16 @@ export function LoadFailed({ onRetry }: { onRetry: () => void }) {
   return <FormMessage text="Penny couldn’t load this. Check your connection." label="Try again" onPress={onRetry} />;
 }
 
-export function FormLoading() {
+/** Penny while a form loads. With `after`, only once it has taken that many ms, so a quick load doesn't flash her. */
+export function FormLoading({ after = 0 }: { after?: number }) {
+  const [show, setShow] = useState(after === 0);
+  useEffect(() => {
+    if (show) return;
+    const timer = setTimeout(() => setShow(true), after);
+    return () => clearTimeout(timer);
+  }, [show, after]);
+
+  if (!show) return null;
   return (
     <View style={styles.center}>
       <Bob>

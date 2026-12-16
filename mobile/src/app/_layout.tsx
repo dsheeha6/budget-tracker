@@ -57,6 +57,7 @@ function Screens() {
         <Stack.Protected guard={!!session}>
           <Stack.Screen name="setup" options={{ animation: 'fade' }} />
           <Stack.Screen name="purchase" />
+          <Stack.Screen name="afford" />
           <Stack.Screen name="scan" />
           <Stack.Screen name="category" />
           <Stack.Screen name="folder" />

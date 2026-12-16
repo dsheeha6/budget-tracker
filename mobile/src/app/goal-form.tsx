@@ -23,15 +23,15 @@ import { newId } from '@/lib/id';
 import { parseMoney } from '@/lib/money';
 import { fonts, usePalette } from '@/lib/theme';
 
-/** Make a goal, or edit one (`?id=`). */
+/** Make a goal, or edit one (`?id=`). "Can I afford this?" fills in the rest. */
 export default function GoalFormScreen() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id, ...fill } = useLocalSearchParams<{ id?: string } & Fill>();
   const close = useClose();
   const { data, failed, reload } = useLoad(useCallback(async () => (id ? (await getGoal(id)).goal : undefined), [id]));
   return (
     <FormScreen title={id ? 'Edit goal' : 'New goal'}>
       {!id ? (
-        <Form onDone={close} />
+        <Form fill={fill} onDone={close} />
       ) : failed ? (
         <LoadFailed onRetry={reload} />
       ) : data === undefined ? (
@@ -45,7 +45,9 @@ export default function GoalFormScreen() {
   );
 }
 
-function Form({ goal, onDone }: { goal?: GoalProgress; onDone: () => void }) {
+type Fill = { target?: string; name?: string; by?: string };
+
+function Form({ goal, fill, onDone }: { goal?: GoalProgress; fill?: Fill; onDone: () => void }) {
   const p = usePalette();
   const router = useRouter();
   const [id] = useState(() => goal?.id ?? newId());
@@ -54,9 +56,9 @@ function Form({ goal, onDone }: { goal?: GoalProgress; onDone: () => void }) {
   const k = goalKind(kind);
   // Until you pick one, a new goal's icon follows what it's for.
   const [icon, setIcon] = useState<string | null>(goal?.icon ?? null);
-  const [name, setName] = useState(goal?.name ?? '');
-  const [target, setTarget] = useState(goal ? goal.target_amount.toFixed(2) : '');
-  const [by, setBy] = useState(goal?.target_date ?? '');
+  const [name, setName] = useState(goal?.name ?? fill?.name ?? '');
+  const [target, setTarget] = useState(goal ? goal.target_amount.toFixed(2) : (fill?.target ?? ''));
+  const [by, setBy] = useState(goal?.target_date ?? fill?.by ?? '');
   const [starting, setStarting] = useState('');
   const [color, setColor] = useState<string>(goalColor(goal?.color ?? DEFAULT_GOAL_COLOR).hex);
   const [busy, setBusy] = useState<'save' | 'archive' | 'delete' | null>(null);

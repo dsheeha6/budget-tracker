@@ -55,11 +55,19 @@ export function ConfirmDialog({ message, confirmLabel, onConfirm, onCancel }: Co
 
 export type Overspend = { category: string; spent: number; budget: number; amount: number };
 
+type OverspendProps = {
+  info: Overspend;
+  onCancel: () => void;
+  /** Opens "Can I afford this?" with this purchase filled in. */
+  onAfford?: () => void;
+  onConfirm: () => void;
+};
+
 /**
  * Penny checks in before a purchase lands in a category that's already over,
  * or would tip it over. She never blocks: "Add it anyway" goes ahead.
  */
-export function OverspendAlert({ info, onCancel, onConfirm }: { info: Overspend; onCancel: () => void; onConfirm: () => void }) {
+export function OverspendAlert({ info, onCancel, onAfford, onConfirm }: OverspendProps) {
   const p = usePalette();
   const alreadyOver = info.spent > info.budget;
   return (
@@ -91,6 +99,7 @@ export function OverspendAlert({ info, onCancel, onConfirm }: { info: Overspend;
           </Text>
         </InkBox>
         <InkButton label="Never mind" onPress={onCancel} />
+        {onAfford && <InkButton label="Can I afford this?" kind="secondary" onPress={onAfford} />}
         <Pressable accessibilityRole="button" onPress={onConfirm} style={styles.anyway}>
           <Text style={[styles.anywayLabel, { color: p.inkSoft }]}>Add it anyway</Text>
         </Pressable>
