@@ -23,7 +23,7 @@ export default function OverspendAlert({
   onCancel: () => void;
   onConfirm: () => void;
 }) {
-  const alreadyOver = info.spent >= info.budget;
+  const alreadyOver = info.spent > info.budget;
   const overAfter = info.spent + info.amount - info.budget;
 
   useEffect(() => {

@@ -7,11 +7,11 @@ import type { Category, CategoryGroup, Profile, RecurringTransaction } from "./t
 
 export type Status = "none" | "green" | "yellow" | "red";
 
-/** Green under 75%, yellow 75–99%, red at 100%+. "none" = no budget set. */
+/** Green under 75%, yellow 75–100%, red only past 100%. "none" = no budget set. */
 export function budgetStatus(spent: number, budget: number): Status {
   if (budget <= 0) return "none";
   const pct = spent / budget;
-  if (pct >= 1) return "red";
+  if (pct > 1) return "red";
   if (pct >= 0.75) return "yellow";
   return "green";
 }
@@ -22,6 +22,21 @@ export type CategorySummary = Category & {
   remaining: number;
   status: Status;
 };
+
+/** A finished month in one line: "9 in budget · 6 untouched · 2 over". Categories without a budget don't count. */
+export function pastTally(categories: CategorySummary[]): string {
+  const budgeted = categories.filter((c) => c.budget > 0);
+  const over = budgeted.filter((c) => c.status === "red").length;
+  const untouched = budgeted.filter((c) => c.spent === 0).length;
+  const inBudget = budgeted.length - over - untouched;
+  return [
+    inBudget > 0 && `${inBudget} in budget`,
+    untouched > 0 && `${untouched} untouched`,
+    over > 0 && `${over} over`,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+}
 
 /** A main category with its sub categories added in. `own` is just the category itself. */
 export type CategoryTotal = CategorySummary & {

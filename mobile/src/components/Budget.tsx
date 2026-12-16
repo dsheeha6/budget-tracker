@@ -25,22 +25,25 @@ export function BudgetBar({ spent, budget, status, past, height }: BarProps) {
   return <InkBar pct={pct} color={barColor(p, status, past)} height={height} />;
 }
 
-function statusLine(status: Status, remaining: number, past: boolean): string {
+function statusLine(status: Status, remaining: number, past: boolean, untouched: boolean): string {
   if (stayedInBudget(status, past)) {
-    return `Stayed in budget${remaining > 0 ? ` · ${money(remaining)} to spare` : ''}`;
+    return `${untouched ? 'Untouched' : 'Stayed in budget'}${remaining > 0 ? ` · ${money(remaining)} to spare` : ''}`;
   }
   if (status === 'none') return 'No budget set';
-  if (status === 'red') return remaining === 0 ? 'Budget used up' : `Over by ${money(-remaining)}`;
+  if (status === 'red') return `Over by ${money(-remaining)}`;
+  if (remaining === 0) return 'Budget used up';
   if (status === 'yellow') return `Getting close · ${money(remaining)} left`;
   return `${money(remaining)} left`;
 }
 
-export function StatusText({ status, remaining, past }: { status: Status; remaining: number; past: boolean }) {
+type StatusProps = { status: Status; remaining: number; past: boolean; untouched?: boolean };
+
+export function StatusText({ status, remaining, past, untouched = false }: StatusProps) {
   const p = usePalette();
   const color = status === 'yellow' && !past ? p.inkSoft : barColor(p, status, past);
   return (
     <Text style={{ fontFamily: fonts.bodyBold, fontSize: 14, color, flexShrink: 1 }}>
-      {statusLine(status, remaining, past)}
+      {statusLine(status, remaining, past, untouched)}
     </Text>
   );
 }

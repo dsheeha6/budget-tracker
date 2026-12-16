@@ -8,7 +8,7 @@ import Penny from "@/components/Penny";
 import StackedIcon, { subCountLabel } from "@/components/StackedIcon";
 import ProgressBar, { pastInBudget, statusColors, stayedInBudget } from "@/components/ProgressBar";
 import SubmitButton from "@/components/SubmitButton";
-import { getMonthSummary, type BillsSummary, type CategorySummary, type CategoryTotal, type GroupSummary, type Status } from "@/lib/budget";
+import { getMonthSummary, pastTally, type BillsSummary, type CategorySummary, type CategoryTotal, type GroupSummary, type Status } from "@/lib/budget";
 import type { MonthlyIncome } from "@/lib/income";
 import { currentMonth, dayLabel, daysLeft, monthParam } from "@/lib/dates";
 import { postDueRecurring } from "@/lib/recurring";
@@ -37,8 +37,7 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
     ? [...summary.sections.filter(isOver), ...summary.sections.filter((s) => !isOver(s))]
     : summary.sections;
   const overCount = summary.categories.filter((c) => c.status === "red").length;
-  const inBudgetCount = summary.categories.filter((c) => c.budget > 0 && c.status !== "red").length;
-  const budgetedCount = summary.categories.filter((c) => c.budget > 0).length;
+  const tally = past ? pastTally(summary.categories) : "";
 
   return (
     <div className="space-y-4">
@@ -82,12 +81,8 @@ export default async function DashboardPage({ searchParams }: PageProps<"/">) {
                       {summary.totalRemaining > 0 && days > 0 && ` · ${money(summary.totalRemaining / days)}/day`}
                     </span>
                   )}
-                  {past && budgetedCount > 0 && (
-                    <span className="text-right text-zinc-500">
-                      {inBudgetCount} of {budgetedCount} in budget
-                    </span>
-                  )}
                 </div>
+                {tally && <div className="text-sm text-zinc-500">{tally}</div>}
                 <PennyLine
                   status={summary.totalStatus}
                   past={past}
@@ -194,7 +189,7 @@ function CategoryCard({ category: c, month, past }: { category: CategoryTotal; m
       </div>
       <ProgressBar spent={c.spent} budget={c.budget} status={c.status} past={past} />
       <div className="text-sm">
-        <StatusText status={c.status} remaining={c.remaining} past={past} />
+        <StatusText status={c.status} remaining={c.remaining} past={past} untouched={c.spent === 0} />
       </div>
     </Link>
   );
@@ -262,7 +257,7 @@ function ExpandingCard({
         </div>
         <ProgressBar spent={totals.spent} budget={totals.budget} status={totals.status} past={past} />
         <div className="text-sm">
-          <StatusText status={totals.status} remaining={totals.remaining} past={past} />
+          <StatusText status={totals.status} remaining={totals.remaining} past={past} untouched={totals.spent === 0} />
         </div>
       </summary>
       <ul className="divide-y divide-zinc-200 border-t border-zinc-200 dark:divide-zinc-800 dark:border-zinc-800">
@@ -364,11 +359,22 @@ function GoalsSummary({ goals }: { goals: GoalProgress[] }) {
   );
 }
 
-function StatusText({ status, remaining, past = false }: { status: Status; remaining: number; past?: boolean }) {
+function StatusText({
+  status,
+  remaining,
+  past = false,
+  untouched = false,
+}: {
+  status: Status;
+  remaining: number;
+  past?: boolean;
+  untouched?: boolean;
+}) {
   if (stayedInBudget(status, past)) {
     return (
       <span className={`font-semibold ${pastInBudget.text}`}>
-        Stayed in budget{remaining > 0 && ` · ${money(remaining)} to spare`}
+        {untouched ? "Untouched" : "Stayed in budget"}
+        {remaining > 0 && ` · ${money(remaining)} to spare`}
       </span>
     );
   }
@@ -376,12 +382,12 @@ function StatusText({ status, remaining, past = false }: { status: Status; remai
     status === "none"
       ? "No budget set"
       : status === "red"
-        ? remaining === 0
+        ? `Over by ${money(-remaining)}`
+        : remaining === 0
           ? "Budget used up"
-          : `Over by ${money(-remaining)}`
-        : status === "yellow"
-          ? `Getting close · ${money(remaining)} left`
-          : `${money(remaining)} left`;
+          : status === "yellow"
+            ? `Getting close · ${money(remaining)} left`
+            : `${money(remaining)} left`;
   return <span className={`font-semibold ${statusColors[status].text}`}>{text}</span>;
 }
 

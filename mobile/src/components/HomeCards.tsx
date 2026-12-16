@@ -6,7 +6,7 @@ import { BudgetBar, StatusText } from '@/components/Budget';
 import { CategoryIcon } from '@/components/CategoryIcon';
 import { InkBar, InkBox } from '@/components/ink';
 import { Penny } from '@/components/Penny';
-import type { BillsSummary, CategorySummary, MonthSummary, Section, Status } from '@/lib/budget';
+import { pastTally, type BillsSummary, type CategorySummary, type MonthSummary, type Section, type Status } from '@/lib/budget';
 import { currentMonth, dayLabel, daysLeft } from '@/lib/dates';
 import { goalColor, goalPlan, type GoalProgress } from '@/lib/goals';
 import type { MonthlyIncome } from '@/lib/income';
@@ -17,8 +17,7 @@ import { fonts, usePalette } from '@/lib/theme';
 export function TotalCard({ summary: s, month, past }: { summary: MonthSummary; month: string; past: boolean }) {
   const p = usePalette();
   const days = daysLeft(month);
-  const budgeted = s.categories.filter((c) => c.budget > 0);
-  const inBudget = budgeted.filter((c) => c.status !== 'red').length;
+  const tally = past ? pastTally(s.categories) : '';
   const overCount = s.categories.filter((c) => c.status === 'red').length;
   return (
     <InkBox radius={24} style={styles.card}>
@@ -45,12 +44,8 @@ export function TotalCard({ summary: s, month, past }: { summary: MonthSummary; 
             {s.totalRemaining > 0 && days > 0 ? ` · ${money(s.totalRemaining / days)}/day` : ''}
           </Text>
         )}
-        {past && budgeted.length > 0 && (
-          <Text style={[styles.soft, styles.right, { color: p.inkSoft }]}>
-            {inBudget} of {budgeted.length} in budget
-          </Text>
-        )}
       </View>
+      {tally !== '' && <Text style={[styles.soft, { color: p.inkSoft }]}>{tally}</Text>}
       {s.totalBudget > 0 && <PennyLine status={s.totalStatus} past={past} overCount={overCount} />}
     </InkBox>
   );
@@ -235,7 +230,7 @@ export function SectionCard({ section, past }: { section: Section; past: boolean
         </View>
       </View>
       <BudgetBar spent={totals.spent} budget={totals.budget} status={totals.status} past={past} />
-      <StatusText status={totals.status} remaining={totals.remaining} past={past} />
+      <StatusText status={totals.status} remaining={totals.remaining} past={past} untouched={totals.spent === 0} />
     </View>
   );
 

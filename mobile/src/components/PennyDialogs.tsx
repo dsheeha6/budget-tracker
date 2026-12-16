@@ -61,7 +61,7 @@ export type Overspend = { category: string; spent: number; budget: number; amoun
  */
 export function OverspendAlert({ info, onCancel, onConfirm }: { info: Overspend; onCancel: () => void; onConfirm: () => void }) {
   const p = usePalette();
-  const alreadyOver = info.spent >= info.budget;
+  const alreadyOver = info.spent > info.budget;
   return (
     <Sheet onClose={onCancel}>
       <View style={styles.peek}>
