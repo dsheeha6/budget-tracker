@@ -7,8 +7,18 @@
     "icon": "./assets/icon.png",
     "scheme": "penny",
     "userInterfaceStyle": "automatic",
-    "ios": { "supportsTablet": false },
-    "web": { "output": "single", "favicon": "./assets/icon.png" },
+    "ios": {
+      "bundleIdentifier": "com.dsheeha6.penny",
+      "buildNumber": "1",
+      "supportsTablet": false,
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/icon.png"
+    },
     "plugins": [
       "expo-router",
       [
@@ -25,10 +35,21 @@
           "backgroundColor": "#F3ECDD",
           "image": "./assets/splash.png",
           "imageWidth": 160,
-          "dark": { "backgroundColor": "#1B1916", "image": "./assets/splash.png" }
+          "dark": {
+            "backgroundColor": "#1B1916",
+            "image": "./assets/splash.png"
+          }
         }
       ]
     ],
-    "experiments": { "typedRoutes": true }
+    "experiments": {
+      "typedRoutes": true
+    },
+    "extra": {
+      "eas": {
+        "projectId": "1d2857a2-ae20-407f-a658-91953abcdf29"
+      }
+    },
+    "owner": "dsheeha6"
   }
 }
